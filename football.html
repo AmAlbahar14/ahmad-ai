@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d3d22" />
+<title>كورة</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #0a2617; color: #fff;
+    font-family: "Noto Kufi Arabic", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  #pitch { position: fixed; inset: 0; display: block; touch-action: none; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+    align-items: center; gap: 8px; pointer-events: none;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .pill {
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.16); border-radius: 999px;
+    padding: 6px 12px; font-size: 14px; font-weight: 700; white-space: nowrap;
+  }
+  #timer { font-size: 16px; font-variant-numeric: tabular-nums; }
+  #hud .pill { max-width: 62%; overflow: hidden; text-overflow: ellipsis; }
+  #kick {
+    position: fixed;
+    right: max(24px, calc(env(safe-area-inset-right) + 18px));
+    bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+    width: 100px; height: 100px; border-radius: 50%; padding: 0;
+    background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.45);
+    color: #fff; font: inherit; font-weight: 800; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; overflow: hidden;
+  }
+  #kick .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(255,214,64,.42); }
+  #kick span { position: relative; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center;
+    background: rgba(4,20,12,.9);
+  }
+  .overlay.hidden { display: none; }
+  h1 { margin: 0; font-size: 32px; }
+  p { margin: 0; max-width: 320px; font-size: 15px; line-height: 1.75; color: rgba(255,255,255,.84); }
+  .btn {
+    font: inherit; font-weight: 800; font-size: 18px; color: #06240f; background: #39d66b;
+    border: 0; border-radius: 999px; padding: 14px 34px; box-shadow: 0 6px 0 #1f9a4a;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 4px 0 #1f9a4a; }
+  #result { font-size: 40px; font-weight: 800; }
+</style>
+</head>
+<body>
+<canvas id="pitch"></canvas>
+
+<div id="hud">
+  <div class="pill" id="score">أنت ٠ - ٠ الخصم</div>
+  <div class="pill" id="timer">١:٣٠</div>
+</div>
+
+<button id="kick"><div class="fill"></div><span>تسديد</span></button>
+
+<div class="overlay" id="start">
+  <h1>كورة ⚽</h1>
+  <p>حرّك صباعك في أي حتة على الشمال عشان تجري. ولما تكون جنب الكورة دوس «تسديد» — كل ما تمسك أطول، التسديدة تبقى أقوى.</p>
+  <button class="btn" id="startBtn">ابدأ المباراة</button>
+</div>
+
+<div class="overlay hidden" id="end">
+  <div id="result">—</div>
+  <p id="endText"></p>
+  <button class="btn" id="againBtn">العب تاني</button>
+</div>
+
+<script>
+'use strict';
+
+/* ------------------------------------------------------------------ *
+ *  كورة - نسخة أولى بسيطة (ملف واحد، بدون سيرفر)
+ *  ملعب رأسي: هدفك تحت، وهدف الخصم فوق.
+ * ------------------------------------------------------------------ */
+
+var canvas = document.getElementById('pitch');
+var ctx = canvas.getContext('2d');
+var scoreEl = document.getElementById('score');
+var timerEl = document.getElementById('timer');
+var startEl = document.getElementById('start');
+var endEl = document.getElementById('end');
+var resultEl = document.getElementById('result');
+var endTextEl = document.getElementById('endText');
+var kickEl = document.getElementById('kick');
+var kickFill = kickEl.querySelector('.fill');
+
+var CFG = {
+  matchSeconds: 90,     // طول المباراة
+  playerSpeed: 215,     // سرعة لاعبك (بكسل/ثانية عند عرض 390)
+  aiSpeed: 195,
+  keeperSpeed: 125,
+  kickMin: 430,
+  kickMax: 940,
+  chargeTime: 0.55,     // ثواني للوصول لأقصى قوة
+  ballFriction: 1.45,
+  stickRadius: 58
+};
+
+var W = 0, H = 0, DPR = 1, scale = 1;
+var pitch = { x: 0, y: 0, w: 0, h: 0, goalHalf: 70, goalDepth: 14 };
+
+var state = {
+  running: false,
+  over: false,
+  timeLeft: CFG.matchSeconds,
+  scoreYou: 0,
+  scoreOpp: 0,
+  freeze: 0,          // توقف مؤقت بعد الهدف
+  message: '',
+  messageTimer: 0
+};
+
+var ball = { x: 0, y: 0, vx: 0, vy: 0, r: 7, lock: 0 };
+
+function makePlayer(team, role) {
+  return { x: 0, y: 0, vx: 0, vy: 0, r: 17, team: team, role: role, cooldown: 0 };
+}
+
+var you   = makePlayer('you', 'out');
+var rival = makePlayer('opp', 'out');
+var gkYou = makePlayer('you', 'gk');
+var gkOpp = makePlayer('opp', 'gk');
+var players = [you, rival, gkYou, gkOpp];
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+/* ---------------- المقاس والملعب ---------------- */
+
+function layout() {
+  scale = clamp(W / 390, 0.85, 1.4);
+  var margin = Math.max(10, Math.min(W, H) * 0.03);
+  var gd = 14 * scale;
+  pitch.goalDepth = gd;
+  var topExtra = 48 * scale + gd;          // مكان شريط النتيجة والوقت
+  var bottomExtra = margin + gd;
+  pitch.x = margin;
+  pitch.y = topExtra;
+  pitch.w = W - margin * 2;
+  pitch.h = H - topExtra - bottomExtra;
+  pitch.goalHalf = Math.min(pitch.w * 0.23, 80 * scale);
+
+  you.r = rival.r = 17 * scale;
+  gkYou.r = gkOpp.r = 15 * scale;
+  ball.r = 7.5 * scale;
+}
+
+function resize() {
+  var oldW = W || window.innerWidth, oldH = H || window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var de = document.documentElement;
+  W = Math.min(window.innerWidth, de.clientWidth || window.innerWidth);
+  H = Math.min(window.innerHeight, de.clientHeight || window.innerHeight);
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layout();
+  if (state.running) {
+    var kx = W / oldW, ky = H / oldH;
+    players.forEach(function (p) { p.x *= kx; p.y *= ky; });
+    ball.x *= kx; ball.y *= ky;
+  } else {
+    resetPositions();
+  }
+}
+
+function resetPositions() {
+  var cx = pitch.x + pitch.w / 2;
+  you.x = cx - pitch.w * 0.06;
+  you.y = pitch.y + pitch.h * 0.64;
+  rival.x = cx + pitch.w * 0.10;
+  rival.y = pitch.y + pitch.h * 0.30;
+  gkYou.x = cx;
+  gkYou.y = pitch.y + pitch.h - 18 * scale;
+  gkOpp.x = cx;
+  gkOpp.y = pitch.y + 18 * scale;
+  players.forEach(function (p) { p.vx = 0; p.vy = 0; p.cooldown = 0; });
+  ball.x = you.x;
+  ball.y = you.y - (you.r + ball.r + 3);
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.lock = 0;
+}
+
+/* ---------------- التحكم باللمس ---------------- */
+
+var stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, mag: 0 };
+var charging = false;
+var charge = 0;
+
+function stickStart(e) {
+  if (!state.running || state.freeze > 0) return;
+  if (e.clientX > W * 0.62) return;   // النص اليمين للتسديد
+  stick.active = true;
+  stick.id = e.pointerId;
+  stick.ox = e.clientX;
+  stick.oy = e.clientY;
+  stick.dx = 0; stick.dy = 0; stick.mag = 0;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+}
+
+function stickMove(e) {
+  if (!stick.active || e.pointerId !== stick.id) return;
+  var R = CFG.stickRadius * scale;
+  var dx = e.clientX - stick.ox;
+  var dy = e.clientY - stick.oy;
+  var d = Math.hypot(dx, dy);
+  if (d < 1) { stick.mag = 0; return; }
+  stick.mag = Math.min(1, d / R);
+  stick.dx = dx / d;
+  stick.dy = dy / d;
+}
+
+function stickEnd(e) {
+  if (e.pointerId !== stick.id) return;
+  stick.active = false;
+  stick.id = null;
+  stick.mag = 0;
+  stick.dx = 0;
+  stick.dy = 0;
+}
+
+canvas.addEventListener('pointerdown', stickStart);
+canvas.addEventListener('pointermove', stickMove);
+canvas.addEventListener('pointerup', stickEnd);
+canvas.addEventListener('pointercancel', stickEnd);
+
+kickEl.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  if (!state.running || state.freeze > 0) return;
+  charging = true;
+  charge = 0;
+  try { kickEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+});
+
+function releaseKick(e) {
+  if (e) e.preventDefault();
+  if (charging) kickBall();
+  charging = false;
+  charge = 0;
+  kickFill.style.height = '0%';
+}
+
+kickEl.addEventListener('pointerup', releaseKick);
+kickEl.addEventListener('pointercancel', releaseKick);
+
+function kickBall() {
+  var reach = you.r + ball.r + 20 * scale;
+  if (dist(you, ball) > reach) return;      // مش جنب الكورة
+  var dx = stick.mag > 0.2 ? stick.dx : 0;
+  var dy = stick.mag > 0.2 ? stick.dy : -1;
+  var len = Math.hypot(dx, dy) || 1;
+  dx /= len; dy /= len;
+  var power = CFG.kickMin + (CFG.kickMax - CFG.kickMin) * charge;
+  ball.x = you.x + dx * (you.r + ball.r + 2);
+  ball.y = you.y + dy * (you.r + ball.r + 2);
+  ball.vx = dx * power;
+  ball.vy = dy * power;
+  you.cooldown = 0.22;
+  ball.lock = 0.25;
+  if (navigator.vibrate) navigator.vibrate(18);
+}
+
+/* ---------------- منطق اللعب ---------------- */
+
+function clampToPitch(p) {
+  p.x = clamp(p.x, pitch.x + p.r, pitch.x + pitch.w - p.r);
+  p.y = clamp(p.y, pitch.y + p.r, pitch.y + pitch.h - p.r);
+}
+
+function moveYou(dt) {
+  if (stick.mag > 0.08) {
+    var sp = CFG.playerSpeed * scale * stick.mag;
+    you.vx = stick.dx * sp;
+    you.vy = stick.dy * sp;
+  } else {
+    you.vx *= 0.80;
+    you.vy *= 0.80;
+  }
+  you.x += you.vx * dt;
+  you.y += you.vy * dt;
+  clampToPitch(you);
+}
+
+function moveRival(dt) {
+  var goalX = pitch.x + pitch.w / 2;
+  var goalY = pitch.y + pitch.h;             // هدفك
+  var tx = ball.x, ty = ball.y;              // الأول يجري على الكورة نفسها
+  if (dist(rival, ball) < rival.r + ball.r + 46 * scale) {
+    // ولما يبقى قريب، ياخد وضع وراها عشان يدفعها ناحية هدفك
+    var ang = Math.atan2(goalY - ball.y, goalX - ball.x);
+    tx = ball.x - Math.cos(ang) * (rival.r + ball.r + 2);
+    ty = ball.y - Math.sin(ang) * (rival.r + ball.r + 2);
+  }
+  var dx = tx - rival.x, dy = ty - rival.y;
+  var d = Math.hypot(dx, dy) || 1;
+  var sp = CFG.aiSpeed * scale;
+  rival.vx = (dx / d) * sp;
+  rival.vy = (dy / d) * sp;
+  rival.x += rival.vx * dt;
+  rival.y += rival.vy * dt;
+  clampToPitch(rival);
+
+  if (rival.cooldown > 0) rival.cooldown -= dt;
+  if (rival.cooldown <= 0 && dist(rival, ball) < rival.r + ball.r + 8 * scale) {
+    var aimX = goalX + (Math.random() - 0.5) * pitch.goalHalf * 1.2;
+    var a2 = Math.atan2(goalY - ball.y, aimX - ball.x) + (Math.random() - 0.5) * 0.22;
+    var shot = 280 + Math.random() * 200;
+    ball.vx = Math.cos(a2) * shot;
+    ball.vy = Math.sin(a2) * shot;
+    ball.lock = 0.3;
+    rival.cooldown = 1.2;
+  }
+}
+
+function moveKeeper(gk, dt, lineY, intoField) {
+  var cx = pitch.x + pitch.w / 2;
+  var half = Math.max(6, pitch.goalHalf * 0.35 - gk.r);   // الحارس بيغطي النص، الأطراف مفتوحة
+  var tx = clamp(ball.x, cx - half, cx + half);
+  var near = Math.abs(ball.y - lineY);
+  var ty = lineY + intoField * 14 * scale;
+  if (near < pitch.h * 0.26) ty = lineY + intoField * Math.max(12 * scale, near * 0.35);
+
+  var dx = tx - gk.x, dy = ty - gk.y;
+  var d = Math.hypot(dx, dy);
+  var sp = CFG.keeperSpeed * scale;
+  if (d > 2) {
+    gk.vx = (dx / d) * sp;
+    gk.vy = (dy / d) * sp;
+    gk.x += gk.vx * dt;
+    gk.y += gk.vy * dt;
+  } else {
+    gk.vx = 0; gk.vy = 0;
+  }
+  clampToPitch(gk);
+
+  if (gk.cooldown > 0) gk.cooldown -= dt;
+  if (gk.cooldown <= 0 && dist(gk, ball) < gk.r + ball.r + 4 * scale) {
+    var clear = intoField > 0 ? Math.PI / 2 : -Math.PI / 2;   // يبعدها جوه الملعب
+    var a = clear + (Math.random() - 0.5) * 0.7;
+    ball.vx = Math.cos(a) * 620;
+    ball.vy = Math.sin(a) * 620;
+    ball.lock = 0.3;
+    gk.cooldown = 1.0;
+  }
+}
+
+function updateBall(dt) {
+  // بعد أي تسديدة الكورة تبقى حرة لحظة، عشان محدش يلمسها فورًا
+  if (ball.lock > 0) ball.lock -= dt;
+
+  // الاستحواذ: أقرب لاعب للكورة يلمسها
+  var owner = null, bestD = Infinity;
+  for (var i = 0; ball.lock <= 0 && i < players.length; i++) {
+    var p = players[i];
+    if (p.cooldown > 0) continue;
+    var d = dist(p, ball);
+    if (d < p.r + ball.r + 12 * scale && d < bestD) { bestD = d; owner = p; }
+  }
+  if (owner) {
+    var sp = Math.hypot(owner.vx, owner.vy);
+    if (sp < 25) {
+      ball.vx = 0;
+      ball.vy = 0;
+    } else {
+      var ux = owner.vx / sp, uy = owner.vy / sp;
+      ball.x = owner.x + ux * (owner.r + ball.r + 1);
+      ball.y = owner.y + uy * (owner.r + ball.r + 1);
+      ball.vx = owner.vx;
+      ball.vy = owner.vy;
+    }
+  }
+
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  var damp = Math.exp(-CFG.ballFriction * dt);
+  ball.vx *= damp;
+  ball.vy *= damp;
+  if (Math.hypot(ball.vx, ball.vy) < 7) { ball.vx = 0; ball.vy = 0; }
+
+  // الكورة ترتد من جسم الحارس
+  for (var k = 0; k < players.length; k++) {
+    var kp = players[k];
+    if (kp.role !== 'gk') continue;
+    var kx = ball.x - kp.x, ky = ball.y - kp.y;
+    var kd = Math.hypot(kx, ky);
+    var minK = kp.r + ball.r;
+    if (kd > 0.001 && kd < minK) {
+      var nx = kx / kd, ny = ky / kd;
+      ball.x = kp.x + nx * minK;
+      ball.y = kp.y + ny * minK;
+      var dot = ball.vx * nx + ball.vy * ny;
+      if (dot < 0) {
+        ball.vx = (ball.vx - 2 * dot * nx) * 0.6;
+        ball.vy = (ball.vy - 2 * dot * ny) * 0.6;
+      }
+    }
+  }
+
+  // الأهداف
+  var cx = pitch.x + pitch.w / 2;
+  var inMouth = Math.abs(ball.x - cx) < pitch.goalHalf;
+  if (inMouth && ball.y - ball.r <= pitch.y) { scoreGoal('you'); return; }
+  if (inMouth && ball.y + ball.r >= pitch.y + pitch.h) { scoreGoal('opp'); return; }
+
+  // حواف الملعب
+  if (ball.x - ball.r < pitch.x) { ball.x = pitch.x + ball.r; ball.vx = Math.abs(ball.vx) * 0.7; }
+  if (ball.x + ball.r > pitch.x + pitch.w) { ball.x = pitch.x + pitch.w - ball.r; ball.vx = -Math.abs(ball.vx) * 0.7; }
+  if (ball.y - ball.r < pitch.y) { ball.y = pitch.y + ball.r; ball.vy = Math.abs(ball.vy) * 0.7; }
+  if (ball.y + ball.r > pitch.y + pitch.h) { ball.y = pitch.y + pitch.h - ball.r; ball.vy = -Math.abs(ball.vy) * 0.7; }
+}
+
+function scoreGoal(who) {
+  if (who === 'you') {
+    state.scoreYou++;
+    state.message = 'جووول!';
+    if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+  } else {
+    state.scoreOpp++;
+    state.message = 'هدف عليك';
+    if (navigator.vibrate) navigator.vibrate(60);
+  }
+  state.freeze = 1.6;
+  state.messageTimer = 1.6;
+  updateHud();
+  resetPositions();
+}
+
+function endMatch() {
+  state.running = false;
+  state.over = true;
+  var y = state.scoreYou, o = state.scoreOpp;
+  if (y > o) { resultEl.textContent = 'كسبت!'; }
+  else if (y < o) { resultEl.textContent = 'خسرت'; }
+  else { resultEl.textContent = 'تعادل'; }
+  endTextEl.textContent = 'النتيجة النهائية: أنت ' + ar(y) + ' - ' + ar(o) + ' الخصم';
+  endEl.classList.remove('hidden');
+  kickFill.style.height = '0%';
+  charging = false;
+}
+
+function update(dt) {
+  if (state.messageTimer > 0) state.messageTimer -= dt;
+
+  if (state.freeze > 0) {
+    state.freeze -= dt;
+    if (state.freeze <= 0) state.freeze = 0;
+    return;
+  }
+
+  state.timeLeft -= dt;
+  if (state.timeLeft <= 0) { state.timeLeft = 0; updateHud(); endMatch(); return; }
+
+  if (charging) {
+    charge = Math.min(1, charge + dt / CFG.chargeTime);
+    kickFill.style.height = (charge * 100).toFixed(0) + '%';
+  }
+  if (you.cooldown > 0) you.cooldown -= dt;
+
+  moveYou(dt);
+  moveRival(dt);
+  moveKeeper(gkOpp, dt, pitch.y, 1);
+  moveKeeper(gkYou, dt, pitch.y + pitch.h, -1);
+  updateBall(dt);
+
+  // تصادم بسيط بين اللاعبين
+  for (var i = 0; i < players.length; i++) {
+    for (var j = i + 1; j < players.length; j++) {
+      var a = players[i], b = players[j];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var d = Math.hypot(dx, dy);
+      var min = a.r + b.r;
+      if (d > 0.001 && d < min) {
+        var push = (min - d) / 2;
+        a.x -= (dx / d) * push; a.y -= (dy / d) * push;
+        b.x += (dx / d) * push; b.y += (dy / d) * push;
+        clampToPitch(a); clampToPitch(b);
+      }
+    }
+  }
+  updateHud();
+}
+
+/* ---------------- الأرقام والعرض ---------------- */
+
+var AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function ar(n) {
+  return String(n).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+}
+function clockText(sec) {
+  var s = Math.max(0, Math.ceil(sec));
+  var m = Math.floor(s / 60);
+  var r = s % 60;
+  return ar(m) + ':' + ar(r < 10 ? '0' + r : r);
+}
+var lastHud = '';
+function updateHud() {
+  var line = 'أنت ' + ar(state.scoreYou) + ' - ' + ar(state.scoreOpp) + ' الخصم';
+  if (line !== lastHud) { scoreEl.textContent = line; lastHud = line; }
+  timerEl.textContent = clockText(state.timeLeft);
+}
+
+/* ---------------- الرسم ---------------- */
+
+function drawGrass() {
+  ctx.fillStyle = '#0a2617';
+  ctx.fillRect(0, 0, W, H);
+  var stripes = 8;
+  for (var i = 0; i < stripes; i++) {
+    ctx.fillStyle = (i % 2 === 0) ? '#1b6a35' : '#176030';
+    ctx.fillRect(pitch.x, pitch.y + (pitch.h * i) / stripes, pitch.w, pitch.h / stripes + 1);
+  }
+}
+
+function drawLines() {
+  var cx = pitch.x + pitch.w / 2;
+  var cy = pitch.y + pitch.h / 2;
+  ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.lineWidth = 2 * scale;
+  ctx.strokeRect(pitch.x, pitch.y, pitch.w, pitch.h);
+
+  ctx.beginPath();
+  ctx.moveTo(pitch.x, cy);
+  ctx.lineTo(pitch.x + pitch.w, cy);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(pitch.w, pitch.h) * 0.13, 0, Math.PI * 2);
+  ctx.stroke();
+
+  var boxW = Math.min(pitch.w * 0.62, 230 * scale);
+  var boxH = pitch.h * 0.13;
+  ctx.strokeRect(cx - boxW / 2, pitch.y, boxW, boxH);
+  ctx.strokeRect(cx - boxW / 2, pitch.y + pitch.h - boxH, boxW, boxH);
+}
+
+function drawGoals() {
+  var cx = pitch.x + pitch.w / 2;
+  var gw = pitch.goalHalf * 2;
+  var gd = pitch.goalDepth;
+
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.fillRect(cx - pitch.goalHalf, pitch.y - gd, gw, gd);
+  ctx.fillRect(cx - pitch.goalHalf, pitch.y + pitch.h, gw, gd);
+
+  ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.lineWidth = 3 * scale;
+  ctx.beginPath();
+  ctx.moveTo(cx - pitch.goalHalf, pitch.y);
+  ctx.lineTo(cx - pitch.goalHalf, pitch.y - gd);
+  ctx.lineTo(cx + pitch.goalHalf, pitch.y - gd);
+  ctx.lineTo(cx + pitch.goalHalf, pitch.y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - pitch.goalHalf, pitch.y + pitch.h);
+  ctx.lineTo(cx - pitch.goalHalf, pitch.y + pitch.h + gd);
+  ctx.lineTo(cx + pitch.goalHalf, pitch.y + pitch.h + gd);
+  ctx.lineTo(cx + pitch.goalHalf, pitch.y + pitch.h);
+  ctx.stroke();
+}
+
+function drawPlayer(p) {
+  var isYou = (p === you);
+  var color = p.role === 'gk' ? '#ffd24a' : (p.team === 'you' ? '#2ea8ff' : '#ff5a4d');
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 2 * scale;
+  ctx.strokeStyle = isYou ? '#ffffff' : 'rgba(0,0,0,.35)';
+  ctx.stroke();
+
+  if (isYou) {
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - p.r - 10 * scale);
+    ctx.lineTo(p.x - 6 * scale, p.y - p.r - 2 * scale);
+    ctx.lineTo(p.x + 6 * scale, p.y - p.r - 2 * scale);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+}
+
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.lineWidth = 1.5 * scale;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = '#2b2b2b';
+  ctx.fill();
+}
+
+function drawStick() {
+  if (!stick.active) return;
+  var R = CFG.stickRadius * scale;
+  ctx.beginPath();
+  ctx.arc(stick.ox, stick.oy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,.35)';
+  ctx.lineWidth = 2 * scale;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(stick.ox + stick.dx * stick.mag * R, stick.oy + stick.dy * stick.mag * R, R * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.fill();
+}
+
+function drawMessage() {
+  if (state.messageTimer <= 0 || !state.message) return;
+  var a = Math.min(1, state.messageTimer / 0.5);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 ' + Math.round(44 * scale) + 'px "Noto Kufi Arabic", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.6)';
+  ctx.shadowBlur = 12;
+  ctx.fillText(state.message, W / 2, H * 0.42);
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  drawGrass();
+  drawLines();
+  drawGoals();
+  for (var i = 0; i < players.length; i++) drawPlayer(players[i]);
+  drawBall();
+  drawStick();
+  drawMessage();
+}
+
+/* ---------------- الحلقة والبداية ---------------- */
+
+var lastT = 0;
+function frame(t) {
+  if (!lastT) lastT = t;
+  var dt = Math.min(0.033, (t - lastT) / 1000);
+  lastT = t;
+  if (state.running) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function startMatch() {
+  try {
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  } catch (err) { /* ignore */ }
+  state.running = true;
+  state.over = false;
+  state.timeLeft = CFG.matchSeconds;
+  state.scoreYou = 0;
+  state.scoreOpp = 0;
+  state.freeze = 0;
+  state.message = '';
+  state.messageTimer = 0;
+  charging = false;
+  charge = 0;
+  kickFill.style.height = '0%';
+  stick.active = false;
+  stick.mag = 0;
+  startEl.classList.add('hidden');
+  endEl.classList.add('hidden');
+  lastHud = '';
+  layout();
+  resetPositions();
+  updateHud();
+  lastT = 0;
+}
+
+document.getElementById('startBtn').addEventListener('click', startMatch);
+document.getElementById('againBtn').addEventListener('click', startMatch);
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () { setTimeout(resize, 300); });
+
+resize();
+resetPositions();
+updateHud();
+requestAnimationFrame(frame);
+
+// مقبض بسيط للاختبار من بره (مش مستخدم في اللعب)
+window.game = { state: state, ball: ball, you: you, rival: rival, gkYou: gkYou, gkOpp: gkOpp, players: players, start: startMatch, kick: kickBall };
+</script>
+</body>
+</html>
