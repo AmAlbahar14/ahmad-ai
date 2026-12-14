@@ -370,6 +370,7 @@ body.chatmode #inputbar{display:flex}
       <span class="vb-sub">أو اكتب رسالتك هنا</span>
       <span class="vb-mic" data-ic="mic"></span>
     </button>
+    <div id="trrow" style="display:none"><select id="trlang" aria-label="لغة الترجمة"></select></div>
     <div class="tiles">
       <button class="tile" data-mode="info"><i data-ic="info"></i><span>معلومات<br>ومعرفة</span></button>
       <button class="tile" data-mode="idea"><i data-ic="bulb"></i><span>أفكار<br>وإبداع</span></button>
@@ -593,7 +594,10 @@ function systemFor(dom){
   var base=SYSTEM+SYSTEM_ACC;
   if(dom==='med') base+=SYSTEM_MED;
   else if(dom==='study') base+=SYSTEM_STUDY;
-  if(typeof chatMode!=='undefined' && chatMode && MODE_LINE[chatMode]) base+=MODE_LINE[chatMode];
+  if(typeof chatMode!=='undefined' && chatMode && MODE_LINE[chatMode]){
+    base+=MODE_LINE[chatMode];
+    if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+'.';
+  }
   return base+REF_BLOCK;
 }
 
@@ -711,7 +715,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='47';          // لازم يطابق version.txt في الموقع
+var BUILD='48';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -2047,7 +2051,21 @@ Array.prototype.slice.call(document.querySelectorAll('#nav .nv')).forEach(functi
 });
 
 /* ---- أوضاع الأيقونات الأربعة ---- */
-var MODE_LINE={info:'\n\nوضع السؤال دلوقتي: معلومات ومعرفة — ركّز على الحقائق والمصطلحات والأرقام.',idea:'\n\nوضع السؤال دلوقتي: أفكار وإبداع — قدّم أفكار جديدة وعملية، واقترح أكتر من اتجاه.',trans:'\n\nوضع السؤال دلوقتي: ترجمة — لو النص عربي اترجمه للإنجليزي، ولو إنجليزي اترجمه لعربي، وسيب النص المترجم لوحده في سطر واضح.',chat:'\n\nوضع السؤال دلوقتي: محادثة عامة — كلام ودود وطبيعي من غير تفاصيل زيادة.'};
+var TR_LANGS=[['الإنجليزية','English'],['العربية','Arabic'],['الفرنسية','French'],['الألمانية','German'],['الإسبانية','Spanish'],['التركية','Turkish']];
+function trLang(){ return localStorage.getItem(TR_KEY)||'English'; }
+var MODE_LINE={
+  info:'\n\nوضع السؤال دلوقتي: معلومات ومعرفة. اشرح بعمق وترتيب: الفكرة، بعدين التفاصيل المهمة، بعدين مثال. اذكر اسم المصدر لو المعلومة معروفة من مرجع، وممنوع أي كلام اجتماعي أو تحيات — إجابة مباشرة بس.',
+  idea:'\n\nوضع السؤال دلوقتي: أفكار وإبداع. اقترح ٣ أفكار مختلفة على الأقل، كل واحدة في سطر، وكل واحدة فيها زاوية مختلفة. خليك متحمس ومباشر، من غير محاضرات ولا نصائح عامة.',
+  trans:'\n\nوضع السؤال دلوقتي: ترجمة فورية. اترجم النص اللي هيجيبه المستخدم للغة الهدف، واكتب الترجمة لوحدها في أول الرد من غير أي شرح أو تعليق. بعد الترجمة، سطر واحد بس لو فيه ملاحظة مهمة على معنى أو مصطلح. لو النص أصلاً باللغة الهدف، اترجمه للعربي.',
+  chat:'\n\nوضع السؤال دلوقتي: محادثة عامة. كلام ودود وقصير زي صاحب بيكلم صاحبه، جملتين أو تلاتة، من غير تفاصيل زيادة.'
+};
+var MODE_UI={
+  info:{ph:'اسأل عن أي معلومة...', t:'وضع المعلومات', s:'اشرح لي أي حاجة بعمق ومصادر'},
+  idea:{ph:'قول الموضوع وأنا أجيب أفكار...', t:'وضع الأفكار', s:'عايز أفكار جديدة وزوايا مختلفة'},
+  trans:{ph:'اكتب أو قول النص اللي عايز تترجمه...', t:'ترجمة فورية', s:'اكتب النص وأنا أترجمه على طول'},
+  chat:{ph:'اكتب رسالتك هنا...', t:'محادثة عامة', s:'اسألني أي شيء.. وسأكون دائمًا هنا لمساعدتك'}
+};
+var TR_KEY='ahmad_tr_lang';
 var TILE_KEY='ahmad_tile';
 function setTile(m){
   chatMode=m||'';
@@ -2055,6 +2073,15 @@ function setTile(m){
   Array.prototype.slice.call(document.querySelectorAll('.tile')).forEach(function(b){
     b.classList.toggle('on', b.getAttribute('data-mode')===chatMode);
   });
+  var ui=MODE_UI[chatMode];
+  var row=document.getElementById('trrow');
+  if(row) row.style.display=(chatMode==='trans')?'block':'none';
+  var wb=document.querySelector('.welcome .wtxt');
+  if(wb){
+    wb.querySelector('b').textContent = ui ? ui.t : 'مرحبًا بك في Ahmad AI';
+    wb.querySelector('span').textContent = ui ? ui.s : 'اسألني أي شيء.. وسأكون دائمًا هنا لمساعدتك';
+  }
+  if(inp) inp.placeholder = ui ? ui.ph : 'اكتب رسالتك هنا...';
 }
 Array.prototype.slice.call(document.querySelectorAll('.tile')).forEach(function(b){
   b.onclick=function(){
@@ -2065,6 +2092,14 @@ Array.prototype.slice.call(document.querySelectorAll('.tile')).forEach(function(
   };
 });
 setTile(localStorage.getItem(TILE_KEY)||'');
+(function(){
+  var sel=document.getElementById('trlang');
+  if(!sel) return;
+  sel.innerHTML=TR_LANGS.map(function(x){
+    return '<option value="'+x[1]+'"'+(x[1]===trLang()?' selected':'')+'>'+x[0]+'</option>';
+  }).join('');
+  sel.onchange=function(){ try{ localStorage.setItem(TR_KEY, sel.value); }catch(e){} };
+})();
 
 /* ---- إحصائيات محلية حقيقية ---- */
 var STATS_KEY='ahmad_stats';
@@ -2245,4 +2280,4 @@ if(key) fetchModelIds();           // نعرف المفتاح بيقدر على 
 if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err notice');
 </script>
 </body>
-</html>
+      </html>
