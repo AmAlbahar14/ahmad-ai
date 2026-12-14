@@ -3,13 +3,17 @@
    أي نشر جديد بيغيّر CACHE فيتحدث الكاش، والصفحة نفسها بتتجاب من الشبكة الأول.
    version.txt مستثنى من الكاش عشان التطبيق يعرف إن فيه نسخة جديدة. */
 
-var CACHE = 'ahmad-ai-v27';
+var CACHE = 'ahmad-ai-v28';
 var ASSETS = [
   './',
   './app.html',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon.svg'
+  './icon.svg',
+  './plex-arabic-400.woff2',
+  './plex-arabic-600.woff2',
+  './plex-latin-400.woff2',
+  './plex-latin-600.woff2'
 ];
 
 self.addEventListener('install', function(e){
