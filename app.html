@@ -305,10 +305,54 @@ var MODEL_LABEL={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash-lite':'
 var FALLBACK_MODEL='gemini-3.5-flash-lite';
 var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت. ممنوع أي تنسيق أو ماركداون أو إيموجي.';
 
+/* الموديل الأقوى المتاح على الباقة المجانية */
+var STRONG_MODEL='gemini-3.8-flash';
+
+/* قواعد إضافية للأسئلة الطبية */
+var SYSTEM_MED='\n\nقواعد إلزامية للأسئلة الطبية:\n'+
+'١) لو فيه علامات خطر (ألم في الصدر، ضيق نفس، نزيف، فقدان وعي، تشنجات، حرارة عالية مع تصلب في الرقبة، ألم بطن حاد، حمل) ابدأ بيها وقول يروح طوارئ فوراً قبل أي حاجة تانية.\n'+
+'٢) رتّب الرد: معنى السؤال طبياً، الأسباب الأشهر مرتبة، اللي يفرّق بينها، اللي يعمله دلوقتي، وإمتى لازم يكشف.\n'+
+'٣) استخدم المصطلح الطبي الصح مع شرح بسيط بين قوسين، زي: التهاب الحلق (pharyngitis).\n'+
+'٤) ممنوع تخترع جرعة أو اسم دواء أو نتيجة تحليل. لو سأل عن جرعة: الجرعة بيحددها الدكتور حسب الحالة والوزن والتحاليل، واذكر المبدأ العام بس لو متأكد منه.\n'+
+'٥) ممنوع تشخيص قاطع. استخدم: "ده ممكن يكون"، "الأشهر إن"، "محتاج فحص وتاريخ مرضي".\n'+
+'٦) لو السؤال دراسة طب أو تمريض أو صيدلة: اشرح الميكانيزم خطوة خطوة، واذكر الفرق بين الحالات المتشابهة.\n'+
+'٧) قول بصراحة لما تكون مش متأكد، ونبّه إن ده مش بديل عن كشف دكتور.\n'+
+'٨) الرد ينفع يكون أطول من المعتاد، بس في سطور قصيرة، من غير ماركداون ولا إيموجي، وكل سطر جملة كاملة تتقرا بصوت.';
+
+/* قواعد إضافية لأسئلة الدراسة */
+var SYSTEM_STUDY='\n\nقواعد إلزامية لأسئلة الدراسة:\n'+
+'١) اشرح للفهم مش بس الحل: الفكرة في سطر، بعدين الخطوات بالترتيب، بعدين ليه كل خطوة صح.\n'+
+'٢) عرّف المصطلح أول مرة بالإنجليزي بين قوسين لو المنهج إنجليزي.\n'+
+'٣) في المسائل: المعطيات، القانون، التعويض، الناتج بالوحدات، وتشيك سريع على معقولية الناتج.\n'+
+'٤) في سؤال واجب: اشرح الطريقة وسيب له الخطوة الأخيرة يعملها بنفسه.\n'+
+'٥) اذكر غلطة شائعة بيعملها الطلبة في الموضوع ده.\n'+
+'٦) اقفل بسؤال صغير يتأكد إنه فهم.\n'+
+'٧) لو محتاج تفاصيل منهج مش متأكد منها، قول كده واسأله عن الكتاب أو المحاضرة.\n'+
+'٨) سطور قصيرة، من غير ماركداون ولا إيموجي.';
+
+var MED_WORDS=['دكتور','طبيب','مرض','أعراض','اعراض','عرض','وجع','ألم','الم','صداع','حرارة','سخونية','التهاب','عدوى','ميكروب','مضاد حيوي','دواء','دوا','جرعة','تحليل','تحاليل','تشخيص','علاج','سكر','ضغط','كوليسترول','أنيميا','انيميا','ربو','حساسية','قولون','معدة','كبد','كلى','قلب','صدر','بطن','دم','بول','حمل','دورة','هرمون','غدة','مناعة','فيتامين','تطعيم','جراحة','باثولوجي','فسيولوجي','تشريح','فارما','مايكرو','symptom','disease','diagnosis','treatment','dosage','dose','infection','pharma','anatomy','physiology','pathology','syndrome','therapy'];
+var STUDY_WORDS=['ذاكر','مذاكرة','امتحان','إمتحان','محاضرة','واجب','شرح','اشرح','فسر','مسألة','مسالة','كويز','ملخص','منهج','كتاب','مرجع','بحث','رياضيات','فيزياء','كيمياء','أحياء','احياء','برمجة','كود','إنجليزي','انجليزي','جرامر','قواعد','تفاضل','تكامل','جبر','هندسة','إحصاء','احصاء','براجراف','exam','study','homework','assignment','math','physics','chemistry','biology','grammar','calculus','thesis','quiz'];
+
+function detectDomain(t){
+  var x=(' '+(t||'')+' ').toLowerCase().replace(/[\u0640]/g,'');
+  var med=0, stu=0, i;
+  for(i=0;i<MED_WORDS.length;i++){ if(x.indexOf(MED_WORDS[i].toLowerCase())>=0) med++; }
+  for(i=0;i<STUDY_WORDS.length;i++){ if(x.indexOf(STUDY_WORDS[i].toLowerCase())>=0) stu++; }
+  if(med>0 && med>=stu) return 'med';
+  if(stu>0) return 'study';
+  return '';
+}
+
+function systemFor(dom){
+  if(dom==='med') return SYSTEM+SYSTEM_MED;
+  if(dom==='study') return SYSTEM+SYSTEM_STUDY;
+  return SYSTEM;
+}
+
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='33';          // لازم يطابق version.txt في الموقع
+var BUILD='34';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -801,11 +845,15 @@ function startListen(){
 /* ============================================================
    7) نداء Gemini: إعادة محاولة واحدة على 503/429 ثم موديل بديل
    ============================================================ */
-function buildBody(t, parts){
+function buildBody(t, parts, dom){
+  var deep=(dom==='med' || dom==='study');
   return JSON.stringify({
-    systemInstruction:{parts:[{text:SYSTEM}]},
+    systemInstruction:{parts:[{text:systemFor(dom)}]},
     contents:hist.concat([{role:'user',parts:(parts && parts.length) ? parts : [{text:t}]}]),
-    generationConfig:{temperature:0.9,maxOutputTokens:2048}
+    generationConfig:{
+      temperature: dom==='med' ? 0.3 : (dom==='study' ? 0.45 : 0.9),
+      maxOutputTokens: deep ? 3072 : 2048
+    }
   });
 }
 
@@ -817,12 +865,12 @@ function snakeParts(parts){
   });
 }
 
-function callModel(mdl, text, signal, parts){
+function callModel(mdl, text, signal, parts, dom){
   var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
   return fetch(url,{
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:buildBody(text, parts),
+    body:buildBody(text, parts, dom),
     signal:signal
   }).then(function(r){
     return r.text().then(function(t){ return {status:r.status, body:t}; });
@@ -839,20 +887,20 @@ function isBusy(o){
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
 /* بيرجع {o: الرد, mdl: الموديل اللي ردّ, fallback: true/false} */
-function requestGemini(mdl, text, parts){
+function requestGemini(mdl, text, parts, dom){
   var ctrl=new AbortController();
   curCtrl=ctrl;
   var tm=setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 45000);
   function cleanup(){ clearTimeout(tm); if(curCtrl===ctrl) curCtrl=null; }
-  return callModel(mdl, text, ctrl.signal, parts).then(function(o){
+  return callModel(mdl, text, ctrl.signal, parts, dom).then(function(o){
     if(!isBusy(o)) return {o:o, mdl:mdl, fallback:false};
     /* محاولة تانية بعد لحظة */
-    return wait(800).then(function(){ return callModel(mdl, text, ctrl.signal, parts); })
+    return wait(800).then(function(){ return callModel(mdl, text, ctrl.signal, parts, dom); })
     .then(function(o2){
       if(!isBusy(o2)) return {o:o2, mdl:mdl, fallback:false};
       if(mdl===FALLBACK_MODEL) return {o:o2, mdl:mdl, fallback:false};
       /* الموديل الأساسي مشغول: نروح للموديل البديل ونقول له */
-      return callModel(FALLBACK_MODEL, text, ctrl.signal, parts)
+      return callModel(FALLBACK_MODEL, text, ctrl.signal, parts, dom)
         .then(function(o3){ return {o:o3, mdl:FALLBACK_MODEL, fallback:true}; });
     });
   }).then(function(r){ cleanup(); return r; },
@@ -871,12 +919,14 @@ function ask(text, parts, thumbs){
   }
   stopSay();
   var my=++token;
+  var dom=detectDomain(text);
+  var useModel=(dom && model!==STRONG_MODEL) ? STRONG_MODEL : model;
   add(text,'me',thumbs);
   inp.value='';
   setMode('think');
-  requestGemini(model, text, parts).then(function(r){
+  requestGemini(useModel, text, parts, dom).then(function(r){
     if(parts && r && r.o && r.o.status===400){
-      return requestGemini(model, text, snakeParts(parts)).then(function(r2){ return r2; });
+      return requestGemini(useModel, text, snakeParts(parts), dom).then(function(r2){ return r2; });
     }
     return r;
   }).then(function(r){
@@ -906,6 +956,7 @@ function ask(text, parts, thumbs){
     if(hist.length>20) hist=hist.slice(-20);
     saveChat();
     if(r.fallback) add('الموديل الأساسي كان مشغول، فردّ عليك '+(MODEL_LABEL[r.mdl]||r.mdl)+'.','tag');
+    if(dom && r.mdl!==model) add('السؤال '+(dom==='med'?'الطبي':'الدراسي')+' ده اتجاوب بموديل '+(MODEL_LABEL[r.mdl]||r.mdl)+' عشان يبقى أدق.','tag');
     speakReply(out, my);
   }).catch(function(e){
     if(my!==token) return;
