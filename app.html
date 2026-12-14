@@ -74,6 +74,11 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
       <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (أسرع)</option>
       <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
     </select>
+    <label for="eng">نوع الصوت</label>
+    <select id="eng">
+      <option value="gemini">صوت واقعي (Gemini)</option>
+      <option value="browser">صوت المتصفح</option>
+    </select>
     <div class="row"><button class="ok" id="save">حفظ</button><button class="no" id="close">إغلاق</button></div>
     <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div>
   </div>
@@ -174,17 +179,18 @@ function cleanForSpeech(t){
     .trim();
 }
 
+/* --- وقف أي كلام شغال: صوت Gemini أو صوت المتصفح --- */
 function stopSay(){
   if(speakWatch){ clearTimeout(speakWatch); speakWatch=null; }
+  stopAudio();
   try{ synth && synth.cancel(); }catch(e){}
   curUtter=null;
 }
 
-/* ننطق الرد، ولما يخلص نسمع تاني لو المحادثة المستمرة شغالة */
-function speakReply(text, my){
-  var clean=cleanForSpeech(text);
-  if(!voiceOn || !clean){ afterSpeak(my); return; }
-  setMode('speak');
+/* ============================================================
+   5-أ) صوت المتصفح (خطة احتياطية لو الصوت الواقعي فشل)
+   ============================================================ */
+function browserSpeak(clean, my){
   var u=new SpeechSynthesisUtterance(clean);
   u.lang=(bestVoice && bestVoice.lang) || 'ar-EG';
   if(bestVoice) u.voice=bestVoice;
@@ -206,13 +212,211 @@ function speakReply(text, my){
     if(err==='interrupted' || err==='canceled' || err==='aborted'){ done=true; if(speakWatch){clearTimeout(speakWatch); speakWatch=null;} return; }
     fin();
   };
-  /* watchdog: على أندرويد ساعات onend مبيوصلش، فبنفكّها بمؤقت على قد طول الرد */
+  /* watchdog: على أندرويد ساعات onend مبيوصلش */
   speakWatch=setTimeout(fin, Math.max(5000, Math.round(clean.length*95)+5000));
   curUtter=u;
   try{
     if(synth.paused) synth.resume();
     synth.speak(u);
   }catch(e){ fin(); }
+}
+
+/* ============================================================
+   5-ب) الصوت الواقعي: Gemini TTS + تشغيل بـ Web Audio
+   ============================================================ */
+var ENGINE_KEY='ahmad_voice_engine', TTS_KEY='ahmad_tts_model';
+var engine=localStorage.getItem(ENGINE_KEY)||'gemini';   // gemini | browser
+var ttsModel=localStorage.getItem(TTS_KEY)||'';          // بيتكشف من قايمة الموديلات
+var actx=null, curSource=null, audioWatch=null, ttsPromise=null;
+
+function getCtx(){
+  var AC=window.AudioContext || window.webkitAudioContext;
+  if(!AC) return null;
+  if(!actx) actx=new AC();
+  if(actx.state==='suspended'){ try{ actx.resume(); }catch(e){} }
+  return actx;
+}
+function stopAudio(){
+  if(audioWatch){ clearTimeout(audioWatch); audioWatch=null; }
+  var s=curSource;
+  curSource=null;
+  if(s){ try{ s.stop(); }catch(e){} try{ s.disconnect(); }catch(e){} }
+}
+function b64ToBytes(b64){
+  var bin=atob(b64), n=bin.length, out=new Uint8Array(n);
+  for(var i=0;i<n;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+/* PCM 16-bit little-endian → AudioBuffer */
+function pcmToBuffer(ctx, bytes, rate, channels){
+  var frames=Math.floor(bytes.length/(2*channels));
+  var buf=ctx.createBuffer(channels, frames, rate);
+  for(var c=0;c<channels;c++){
+    var d=buf.getChannelData(c);
+    for(var i=0;i<frames;i++){
+      var k=(i*channels+c)*2;
+      var v=(bytes[k+1]<<8)|bytes[k];
+      if(v>=32768) v-=65536;
+      d[i]=v/32768;
+    }
+  }
+  return buf;
+}
+/* بيشغّل الصوت، والـ Promise بيخلص لما الصوت يخلص */
+function playAudioBytes(bytes, mime){
+  return new Promise(function(resolve, reject){
+    var ctx;
+    try{ ctx=getCtx(); }catch(e){ return reject(e); }
+    if(!ctx) return reject(new Error('no audio context'));
+    var m=String(mime||'').toLowerCase();
+    var rate=24000, rm=/rate=(\d+)/.exec(m); if(rm) rate=parseInt(rm[1],10);
+    var chs=1, cm=/channels=(\d+)/.exec(m); if(cm) chs=parseInt(cm[1],10);
+    var isWav=(bytes[0]===0x52 && bytes[1]===0x49 && bytes[2]===0x46 && bytes[3]===0x46);
+    var rawPcm=(m.indexOf('l16')>=0 || m.indexOf('pcm')>=0 ||
+                (!isWav && m.indexOf('wav')<0 && m.indexOf('mpeg')<0 && m.indexOf('mp3')<0 && m.indexOf('ogg')<0 && m.indexOf('webm')<0));
+    function start(buf){
+      var src;
+      try{
+        src=ctx.createBufferSource();
+        src.buffer=buf;
+        src.connect(ctx.destination);
+        curSource=src;
+      }catch(e){ return reject(e); }
+      var done=false;
+      function fin(){
+        if(done) return;
+        done=true;
+        if(audioWatch){ clearTimeout(audioWatch); audioWatch=null; }
+        try{ src.disconnect(); }catch(e){}
+        if(curSource===src) curSource=null;
+        resolve();
+      }
+      src.onended=fin;
+      /* watchdog على قد طول الصوت نفسه */
+      audioWatch=setTimeout(fin, Math.round((buf.duration||5)*1000)+3000);
+      try{ src.start(0); }catch(e){ reject(e); }
+    }
+    if(rawPcm){
+      try{ start(pcmToBuffer(ctx, bytes, rate, chs)); }catch(e){ reject(e); }
+      return;
+    }
+    var ab=bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+    try{
+      ctx.decodeAudioData(ab, function(buf){ start(buf); }, function(){ reject(new Error('decode failed')); });
+    }catch(e){ reject(e); }
+  });
+}
+
+/* موديل الصوت: أول موديل فيه "tts" في قايمة الموديلات، وبنحفظه */
+function findTtsModel(){
+  if(ttsModel) return Promise.resolve(ttsModel);
+  if(!key) return Promise.resolve('');
+  if(ttsPromise) return ttsPromise;
+  ttsPromise=fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':key}})
+    .then(function(r){ return r.text().then(function(t){ return {status:r.status, body:t}; }); })
+    .then(function(o){
+      if(o.status!==200) throw new Error('models '+o.status);
+      var d=JSON.parse(o.body), ms=(d && d.models) || [], pick='';
+      for(var i=0;i<ms.length;i++){
+        var n=String(ms[i].name||'');
+        if(n.toLowerCase().indexOf('tts')>=0){ pick=n.replace(/^models\//,''); break; }
+      }
+      if(pick){ ttsModel=pick; try{ localStorage.setItem(TTS_KEY,pick); }catch(e){} }
+      return pick;
+    })
+    .catch(function(){ ttsPromise=null; return ''; });
+  return ttsPromise;
+}
+
+/* بنلاقي الصوت في الرد مهما كان شكل الـ JSON */
+function pickAudio(o){
+  if(!o || o.status!==200) return null;
+  var d; try{ d=JSON.parse(o.body); }catch(e){ return null; }
+  function fromParts(parts){
+    if(!parts) return null;
+    for(var i=0;i<parts.length;i++){
+      var p=parts[i]||{}, inl=p.inlineData||p.inline_data;
+      if(inl && inl.data) return {data:inl.data, mime:inl.mimeType||inl.mime_type||'audio/wav'};
+    }
+    return null;
+  }
+  var a=null;
+  try{ a=fromParts(d.candidates[0].content.parts); }catch(e){}
+  if(a) return a;
+  var steps=d.steps||[];
+  for(var s=0;s<steps.length;s++){
+    var c=steps[s] && steps[s].content;
+    if(Array.isArray(c)){
+      for(var k=0;k<c.length;k++){
+        var it=c[k]||{};
+        if(it.data && String(it.type||'').toLowerCase().indexOf('audio')>=0){
+          return {data:it.data, mime:it.mime_type||it.mimeType||'audio/wav'};
+        }
+      }
+    } else if(c){
+      var f=fromParts(c.parts); if(f) return f;
+    }
+  }
+  var oa=d.output_audio||d.outputAudio;
+  if(oa && oa.data) return {data:oa.data, mime:oa.mime_type||oa.mimeType||'audio/wav'};
+  return null;
+}
+
+function postJson(url, body){
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
+    .then(function(r){ return r.text().then(function(t){ return {status:r.status, body:t}; }); });
+}
+
+/* طلب TTS: generateContent الأول، وبعدين /interactions لو مفيش صوت */
+function ttsRequest(mdl, text){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
+  var contents=[{role:'user',parts:[{text:text}]}];
+  var withVoice={contents:contents,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}};
+  var noVoice={contents:contents,generationConfig:{responseModalities:['AUDIO']}};
+  return postJson(url, withVoice).then(function(o){
+    if(o.status===400 && /speech|voice/i.test(o.body)) return postJson(url, noVoice);
+    return o;
+  }).then(function(o){
+    var a=pickAudio(o);
+    if(a) return a;
+    /* الشكل التاني الموثق لموديلات TTS الجديدة */
+    return postJson('https://generativelanguage.googleapis.com/v1beta/interactions',{
+      model:mdl,
+      input:[{type:'user_input',content:[{type:'text',text:text,annotations:[{type:'speech_metadata',style:'طبيعي وودود بالمصري'}]}]}],
+      response_format:{type:'audio'},
+      generation_config:{speech_config:[{voice:'Kore'}]}
+    }).then(pickAudio);
+  });
+}
+
+function speakRealistic(clean, my){
+  return findTtsModel().then(function(mdl){
+    if(!mdl) throw new Error('no tts model');
+    if(my!==token) throw new Error('cancelled');
+    return ttsRequest(mdl, clean);
+  }).then(function(audio){
+    if(!audio || !audio.data) throw new Error('no audio');
+    if(my!==token) throw new Error('cancelled');
+    return playAudioBytes(b64ToBytes(audio.data), audio.mime);
+  });
+}
+
+/* ننطق الرد: صوت Gemini الواقعي، ولو فشل أي حاجة نرجع لصوت المتصفح بهدوء */
+function speakReply(text, my){
+  var clean=cleanForSpeech(text);
+  if(!voiceOn || !clean){ afterSpeak(my); return; }
+  setMode('speak');
+  stopSay();
+  if(engine!=='browser' && key){
+    speakRealistic(clean, my).then(function(){
+      if(my===token) afterSpeak(my);
+    }, function(){
+      if(my!==token) return;
+      browserSpeak(clean, my);        // فشل صامت: نكمل بصوت المتصفح
+    });
+    return;
+  }
+  browserSpeak(clean, my);
 }
 
 function afterSpeak(my){
@@ -448,6 +652,7 @@ document.getElementById('clr').onclick=function(){
 function openSheet(){
   document.getElementById('key').value=key;
   document.getElementById('mdl').value=model;
+  document.getElementById('eng').value=engine;
   document.getElementById('sheet').classList.add('on');
 }
 document.getElementById('cfg').onclick=openSheet;
@@ -455,8 +660,11 @@ document.getElementById('close').onclick=function(){ document.getElementById('sh
 document.getElementById('save').onclick=function(){
   key=document.getElementById('key').value.trim();
   model=document.getElementById('mdl').value;
+  engine=document.getElementById('eng').value;
   localStorage.setItem(K,key);
   localStorage.setItem(M,model);
+  localStorage.setItem(ENGINE_KEY,engine);
+  if(engine!=='browser' && key) findTtsModel();
   document.getElementById('sheet').classList.remove('on');
   add('تم حفظ الإعدادات.','err');
 };
@@ -464,6 +672,8 @@ document.getElementById('save').onclick=function(){
 /* البداية */
 document.getElementById('spk').textContent=voiceOn?'🔊':'🔇';
 setMode('idle');
+document.getElementById('eng').value=engine;
+if(key && engine!=='browser') findTtsModel();   // نجهز موديل الصوت الواقعي في الخلفية
 if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err');
 </script>
 </body>
