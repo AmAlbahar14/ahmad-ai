@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#070b12">
+<title>Ahmad Mohmed — مساعد صوتي</title>
+<style>
+/* =========================================================
+   1) الأساسيات
+   ========================================================= */
+:root{
+  --bg:#070b12; --panel:#111a28; --panel-2:#16202f; --line:#22303f;
+  --text:#eef3f9; --muted:#8798ad;
+  --brand:#4aa8ff; --brand-2:#8b5cff; --live:#3ee0a5; --bad:#ff6b6b;
+  --radius:20px;
+  --safe-t:env(safe-area-inset-top, 0px);
+  --safe-b:env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;color:var(--text);font-size:16px;line-height:1.6;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 50% -8%, rgba(139,92,255,.22), transparent 62%),
+    radial-gradient(700px 420px at 85% 12%, rgba(74,168,255,.16), transparent 60%),
+    var(--bg);
+  font-family:"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic","Tahoma",system-ui,sans-serif;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--text)}
+
+/* =========================================================
+   2) الهيكل
+   ========================================================= */
+.app{height:100dvh;display:flex;flex-direction:column;padding-top:var(--safe-t)}
+.topbar{
+  display:flex;align-items:center;gap:9px;padding:9px 13px;
+  border-bottom:1px solid rgba(34,48,63,.7);
+  background:linear-gradient(180deg, rgba(11,18,32,.92), rgba(11,18,32,.5));
+  backdrop-filter:blur(12px);
+}
+.logo{
+  width:40px;height:40px;flex:0 0 auto;border-radius:13px;
+  display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;
+  background:linear-gradient(140deg,var(--brand),var(--brand-2));
+  box-shadow:0 8px 22px rgba(74,168,255,.28);
+}
+.titles{flex:1;min-width:0}
+.titles h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+.titles p{margin:0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{
+  width:37px;height:37px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;
+  background:rgba(22,32,47,.9);border:1px solid var(--line);color:var(--muted);
+}
+.icon-btn:active{background:var(--panel-2)}
+.icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.on{color:var(--brand);border-color:rgba(74,168,255,.45);background:rgba(74,168,255,.1)}
+.icon-btn.muted{color:#4d5c70}
+
+/* =========================================================
+   3) الدايرة الكبيرة وحالة الكلام
+   ========================================================= */
+.hero{padding:12px 16px 4px;display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.orb{
+  position:relative;width:128px;height:128px;border-radius:50%;
+  display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%, #1b2740, #0c1320 70%);
+  border:1px solid rgba(74,168,255,.28);
+  box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 0 30px rgba(74,168,255,.08);
+  transition:transform .18s ease, border-color .25s, box-shadow .3s;
+}
+.orb:active{transform:scale(.97)}
+.orb .halo{
+  position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg, transparent 0 60%, rgba(74,168,255,.85) 78%, rgba(139,92,255,.9) 94%, transparent 100%);
+  opacity:0;transition:opacity .3s;animation:spin 3.4s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb .halo-mask{
+  position:absolute;inset:3px;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%, #0e1626 60%, transparent 62%);
+}
+.orb .core{position:relative;z-index:2;display:grid;place-items:center;width:100%;height:100%}
+.orb .core svg{width:36px;height:36px;fill:none;stroke:#cfe4ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.orb .bars{display:none;align-items:flex-end;gap:5px;height:32px}
+.orb .bars i{width:5px;border-radius:3px;background:linear-gradient(180deg,#bfe0ff,#5aa8ff);animation:bar 1s infinite ease-in-out}
+.orb .bars i:nth-child(1){height:12px;animation-delay:0s}
+.orb .bars i:nth-child(2){height:26px;animation-delay:.12s}
+.orb .bars i:nth-child(3){height:18px;animation-delay:.24s}
+.orb .bars i:nth-child(4){height:30px;animation-delay:.36s}
+.orb .bars i:nth-child(5){height:14px;animation-delay:.48s}
+@keyframes bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+
+.orb.listening{border-color:rgba(74,168,255,.75)}
+.orb.listening::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(74,168,255,.5);animation:ripple 1.8s infinite}
+.orb.listening .halo{opacity:.9}
+.orb.listening .core svg{display:none}
+.orb.listening .bars{display:flex}
+@keyframes ripple{0%{transform:scale(.88);opacity:.75}100%{transform:scale(1.42);opacity:0}}
+
+.orb.thinking{border-color:rgba(139,92,255,.6)}
+.orb.thinking .halo{opacity:1;background:conic-gradient(from 0deg, transparent 0 52%, rgba(139,92,255,.9) 80%, rgba(74,168,255,.9) 96%, transparent 100%)}
+.orb.thinking .core svg{stroke:#c9b8ff;animation:pulseIcon 1.4s infinite}
+@keyframes pulseIcon{0%,100%{opacity:.45}50%{opacity:1}}
+
+.orb.speaking{border-color:rgba(62,224,165,.65)}
+.orb.speaking::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(62,224,165,.45);animation:ripple 1.4s infinite}
+.orb.speaking .halo{opacity:.85;background:conic-gradient(from 0deg, transparent 0 56%, rgba(62,224,165,.9) 82%, rgba(74,168,255,.85) 96%, transparent 100%)}
+.orb.speaking .core svg{display:none}
+.orb.speaking .bars{display:flex}
+.orb.speaking .bars i{background:linear-gradient(180deg,#b9ffe4,#2fd39a)}
+
+.state{margin:11px 0 0;font-size:14px;color:#b9c9dc;text-align:center;min-height:22px}
+.heard{
+  margin:5px 0 0;font-size:15.5px;line-height:1.5;color:#fff;text-align:center;
+  max-width:330px;min-height:24px;opacity:0;transition:opacity .2s;
+}
+.heard.on{opacity:1}
+
+/* =========================================================
+   4) المحادثة
+   ========================================================= */
+.chat{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:10px 14px 4px;display:flex;flex-direction:column;gap:9px;
+}
+.msg{
+  max-width:88%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.65;
+  white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .16s ease-out;
+}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end;background:linear-gradient(140deg,var(--brand),#2f86d6);color:#fff;border-bottom-left-radius:6px}
+.msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-right-radius:6px}
+.msg.bot b{color:#fff}
+.msg.bot code{
+  background:#0b1420;border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  font-family:ui-monospace,monospace;font-size:13px;direction:ltr;unicode-bidi:isolate;display:inline-block;
+}
+.msg.bot.streaming::after{
+  content:"";display:inline-block;width:6px;height:14px;margin-inline-start:3px;
+  background:var(--brand);border-radius:2px;vertical-align:-2px;animation:caret .9s steps(2) infinite;
+}
+@keyframes caret{0%,100%{opacity:0}50%{opacity:1}}
+
+.empty{margin:auto;text-align:center;padding:6px 10px 16px;max-width:400px}
+.empty h2{margin:0 0 5px;font-size:16px}
+.empty p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{background:rgba(22,32,47,.85);border:1px solid var(--line);color:#dbe6f3;border-radius:999px;padding:8px 13px;font-size:13px}
+.chip:active{background:var(--panel-2)}
+.notice{
+  margin-top:13px;font-size:12.5px;color:var(--muted);text-align:start;
+  background:rgba(74,168,255,.07);border:1px solid rgba(74,168,255,.22);
+  border-radius:14px;padding:10px 12px;
+}
+.notice b{color:var(--brand)}
+
+.err{
+  align-self:flex-start;max-width:92%;font-size:13.5px;
+  background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);
+  color:#ffd9d9;border-radius:16px;padding:10px 13px;
+}
+.err .err-title{display:block;color:#ffb3b3;font-weight:700;margin-bottom:2px}
+.retry{
+  margin-top:8px;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,107,107,.16);border:1px solid rgba(255,107,107,.4);
+  color:#fff;border-radius:11px;padding:6px 11px;font-size:13px;font-weight:600;
+}
+.retry svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* =========================================================
+   5) مربع الكتابة
+   ========================================================= */
+.composer{
+  flex:0 0 auto;padding:8px 12px calc(9px + var(--safe-b));
+  border-top:1px solid rgba(34,48,63,.7);
+  background:linear-gradient(180deg, rgba(7,11,18,.3), rgba(7,11,18,.95));
+}
+.input-row{
+  display:flex;align-items:flex-end;gap:8px;padding:5px 6px;
+  background:rgba(22,32,47,.9);border:1px solid var(--line);border-radius:22px;
+}
+.input-row:focus-within{border-color:rgba(74,168,255,.55)}
+#input{
+  flex:1;min-height:26px;max-height:110px;resize:none;border:0;background:none;outline:none;
+  padding:9px 10px;line-height:1.45;
+}
+#send{
+  width:40px;height:40px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  color:#04121f;background:linear-gradient(140deg,var(--brand),#5cc0ff);
+  transition:transform .12s,opacity .12s;
+}
+#send:disabled{opacity:.4}
+#send:active:not(:disabled){transform:scale(.94)}
+#send svg{width:19px;height:19px;fill:currentColor;transform:scaleX(-1)}
+.hint{text-align:center;font-size:11px;color:#6f8098;margin:6px 0 0}
+
+/* =========================================================
+   6) لوحة الإعدادات
+   ========================================================= */
+.sheet-wrap{position:fixed;inset:0;display:none;z-index:50}
+.sheet-wrap.open{display:block}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow-y:auto;
+  background:#0b1220;border-top:1px solid var(--line);border-radius:24px 24px 0 0;
+  padding:8px 16px calc(18px + var(--safe-b));
+  animation:up .24s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:42px;height:4px;border-radius:99px;background:#31405a;margin:6px auto 14px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input,.field select{
+  width:100%;padding:12px 14px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line);outline:none;
+}
+.field input:focus{border-color:rgba(74,168,255,.6)}
+.key-wrap{display:flex;gap:8px}
+.key-wrap input{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:13.5px}
+.eye{width:46px;flex:0 0 auto;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--muted);display:grid;place-items:center}
+.eye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{width:100%;padding:13px;border-radius:15px;font-weight:700;font-size:15px;background:linear-gradient(140deg,var(--brand),var(--brand-2));color:#fff}
+.btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--text);font-weight:600}
+.btn-row{display:flex;gap:10px;margin-top:6px}
+.steps{margin:0 0 14px;padding-inline-start:18px;color:var(--muted);font-size:13px}
+.steps li{margin-bottom:6px}
+.steps a{color:var(--brand);text-decoration:none;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.status{
+  display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:0 0 auto}
+.dot.on{background:var(--live);box-shadow:0 0 10px rgba(62,224,165,.7)}
+.toast{
+  position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%) translateY(18px);
+  background:#1b2738;border:1px solid var(--line);color:#fff;
+  padding:10px 16px;border-radius:13px;font-size:13.5px;max-width:88vw;text-align:center;
+  opacity:0;pointer-events:none;transition:.22s;z-index:80;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== الشريط العلوي ===== -->
+  <header class="topbar">
+    <div class="logo">A</div>
+    <div class="titles">
+      <h1>Ahmad Mohmed</h1>
+      <p>مساعد صوتي بيرد ويسمعك</p>
+    </div>
+    <button class="icon-btn on" id="btnVoice" aria-label="قراءة الردود بصوت" aria-pressed="true" title="الصوت شغال">
+      <svg id="icoVoiceOn" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.8 6a9 9 0 0 1 0 12"/></svg>
+      <svg id="icoVoiceOff" viewBox="0 0 24 24" style="display:none"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16.5 9.5l5 5"/><path d="M21.5 9.5l-5 5"/></svg>
+    </button>
+    <button class="icon-btn" id="btnClear" aria-label="محادثة جديدة" title="محادثة جديدة">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="icon-btn" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.82 1 1.47 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <!-- ===== الدايرة الكبيرة ===== -->
+  <section class="hero">
+    <button class="orb" id="orb" aria-label="ابدأ الكلام" aria-pressed="false">
+      <span class="halo"></span><span class="halo-mask"></span>
+      <span class="core">
+        <svg viewBox="0 0 24 24" id="icoMic"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>
+        <span class="bars"><i></i><i></i><i></i><i></i><i></i></span>
+      </span>
+    </button>
+    <p class="state" id="stateText">دوس على الدايرة واتكلم</p>
+    <p class="heard" id="heard"></p>
+  </section>
+
+  <!-- ===== المحادثة ===== -->
+  <main class="chat" id="chat">
+    <div class="empty" id="empty">
+      <h2>أهلاً يا أحمد</h2>
+      <p>دوس على الدايرة مرة واحدة، اتكلم عادي، وهرد عليك بصوت. تقدر تقاطعني في أي وقت.</p>
+      <div class="chips" id="chips">
+        <button class="chip">إيه أخبار النهاردة؟</button>
+        <button class="chip">اشرحلي الذكاء الاصطناعي ببساطة</button>
+        <button class="chip">إيه أكلات مصرية سهلة أعملها؟</button>
+        <button class="chip">اقترحلي خطة مذاكرة أسبوع</button>
+      </div>
+      <div class="notice" id="keyNotice">
+        <b>لسه مفيش مفتاح.</b> بشتغل دلوقتي في وضع تجربة بسيط (وبالصوت). حط مفتاح Gemini المجاني من زرار الإعدادات عشان أرد بذكاء اصطناعي حقيقي.
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== الكتابة ===== -->
+  <footer class="composer">
+    <div class="input-row">
+      <textarea id="input" rows="1" placeholder="أو اكتب هنا لو حابب..." enterkeyhint="send"></textarea>
+      <button id="send" aria-label="إرسال" disabled>
+        <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6l.02 6.53L15 12 3.42 13.87z"/></svg>
+      </button>
+    </div>
+    <p class="hint">الردود ممكن تغلط. راجع أي معلومة مهمة.</p>
+  </footer>
+</div>
+
+<!-- ===== الإعدادات ===== -->
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" role="dialog" aria-label="الإعدادات">
+    <div class="grab"></div>
+    <h3>الإعدادات</h3>
+    <p class="sub">المفتاح بيتحفظ على تليفونك بس، ومش بيتبعت لأي حد غير Google.</p>
+
+    <div class="status" id="statusBox">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">مفيش مفتاح — وضع التجربة</span>
+    </div>
+
+    <div class="field">
+      <label for="keyInput">مفتاح Gemini API</label>
+      <div class="key-wrap">
+        <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza...">
+        <button class="eye" id="btnEye" aria-label="إظهار المفتاح">
+          <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="modelSelect">الموديل</label>
+      <select id="modelSelect">
+        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen — الأقوى، ومجاني على الفري</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash — متوازن</option>
+        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — الأسرع</option>
+      </select>
+    </div>
+
+    <button class="btn" id="btnSave">حفظ وابدأ</button>
+
+    <ol class="steps">
+      <li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وسجّل دخول بحسابك.</li>
+      <li>دوس <b>Create API key</b> وانسخ المفتاح اللي هيظهر (بيبدأ بـ AIza).</li>
+      <li>ارجع هنا، الصقه في الخانة اللي فوق، ودوس <b>حفظ وابدأ</b>.</li>
+    </ol>
+
+    <div class="btn-row">
+      <button class="btn ghost" id="btnDeleteKey">مسح المفتاح</button>
+      <button class="btn ghost" id="btnClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   7) الإعدادات والثوابت
+   ========================================================= */
+const STORE_KEY   = 'ahmad_mohmed_gemini_key';
+const STORE_MODEL = 'ahmad_mohmed_model';
+const STORE_VOICE = 'ahmad_mohmed_voice';
+const API_BASE    = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const SILENCE_MS  = 950;      // بعد قد إيه من السكوت نعتبر الجملة خلصت
+const BARGE_GRACE = 320;      // نتجاهل أول لحظات بعد بدء الكلام (صدى السماعة)
+
+/* الموديلات دي من صفحة موديلات جوجل وصفحة الأسعار (ديسمبر 2026):
+   gemini-4-hydrogen مجاني على الفري، gemini-4-carbon و gemini-4-neon مش على الفري */
+const MODELS = {
+  'gemini-4-hydrogen':   { label:'Gemini 4 Hydrogen',   thinking:'low' },
+  'gemini-3.8-flash':    { label:'Gemini 3.8 Flash',    thinking:'low' },
+  'gemini-3.5-flash-lite':{ label:'Gemini 3.5 Flash-Lite', thinking:'minimal' }
+};
+
+const SYSTEM_PROMPT =
+  'انت مساعد اسمك "Ahmad Mohmed". بتتكلم مصري ودود وبسيط وطبيعي كأنك بتتكلم بصوت. ' +
+  'ردودك قصيرة ومباشرة (جملتين أو تلاتة) إلا لو طلب شرح مفصل. ' +
+  'لو المستخدم اتكلم بلغة أو لهجة تانية، رد بنفس اللغة أو اللهجة. ' +
+  'ممنوع تكتب أي تنسيق: مفيش نجوم ولا ماركداون ولا نقاط مرقمة ولا أكواد، ' +
+  'لأن كلامك بيتقرا بصوت عالي. لو محتاج تعداد، قوله كلام عادي مفصول بفاصلة. ' +
+  'لو مش متأكد من حاجة قول إنك مش متأكد، وماتألّفش معلومات.';
+
+/* =========================================================
+   8) عناصر الصفحة
+   ========================================================= */
+const chatEl    = document.getElementById('chat');
+const emptyEl   = document.getElementById('empty');
+const inputEl   = document.getElementById('input');
+const sendBtn   = document.getElementById('send');
+const orbEl     = document.getElementById('orb');
+const stateEl   = document.getElementById('stateText');
+const heardEl   = document.getElementById('heard');
+const sheetWrap = document.getElementById('sheetWrap');
+const keyInput  = document.getElementById('keyInput');
+const modelSel  = document.getElementById('modelSelect');
+const statusDot = document.getElementById('statusDot');
+const statusText= document.getElementById('statusText');
+const toastEl   = document.getElementById('toast');
+const btnVoice  = document.getElementById('btnVoice');
+
+/* =========================================================
+   9) الحالة
+   ========================================================= */
+let apiKey   = localStorage.getItem(STORE_KEY) || '';
+let model    = localStorage.getItem(STORE_MODEL) || 'gemini-4-hydrogen';
+let voiceOn  = localStorage.getItem(STORE_VOICE) !== '0';
+let history  = [];          // [{role,text}]
+let phase    = 'idle';      // idle | listening | thinking | speaking
+let sessionOn= false;       // جلسة الكلام شغالة؟
+let busy     = false;       // في طلب شغال؟
+let heardBuf = '';          // النص اللي اتسمع في الجملة الحالية
+let silenceTimer = null;
+let lastFail = '';
+let genId    = 0;           // لتمييز الطلبات القديمة
+let thinkingOk = true;      // لو الموديل رفض إعداد التفكير
+let speakGen = 0;           // لتمييز جيل الكلام
+let speakQueue = [];
+let speakBusy = false;
+let speechStartAt = 0;
+let streamOpen = false;     // لسه بنستقبل نص من الموديل؟
+
+/* =========================================================
+   10) أدوات صغيرة
+   ========================================================= */
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function formatText(raw){
+  const parts = escapeHtml(raw).split('```');
+  let out = '';
+  parts.forEach((chunk,i) => {
+    if (i % 2 === 1){ out += '<pre><code>' + chunk.replace(/^\w*\n/,'') + '</code></pre>'; }
+    else {
+      out += chunk.replace(/`([^`]+)`/g,'<code>$1</code>')
+                  .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+                  .replace(/\n/g,'<br>');
+    }
+  });
+  return out;
+}
+function scrollDown(){ requestAnimationFrame(() => { chatEl.scrollTop = chatEl.scrollHeight; }); }
+function hideEmpty(){ if (emptyEl) emptyEl.style.display = 'none'; }
+function setHeard(text){
+  heardEl.textContent = text || '';
+  heardEl.classList.toggle('on', !!(text && text.trim()));
+}
+
+/* =========================================================
+   11) الحالة الظاهرة
+   ========================================================= */
+const PHASE_TEXT = {
+  idle:      'دوس على الدايرة واتكلم',
+  listening: 'بسمعك…',
+  thinking:  'بفكر…',
+  speaking:  'بتكلم…'
+};
+function setPhase(p){
+  phase = p;
+  orbEl.classList.remove('listening','thinking','speaking');
+  if (p !== 'idle') orbEl.classList.add(p);
+  orbEl.setAttribute('aria-pressed', p === 'idle' ? 'false' : 'true');
+  stateEl.textContent = PHASE_TEXT[p] || '';
+}
+
+function addBubble(role, text){
+  hideEmpty();
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  div.innerHTML = formatText(text);
+  chatEl.appendChild(div);
+  scrollDown();
+  return div;
+}
+
+function showError(title, detail, retryText){
+  hideEmpty();
+  const box = document.createElement('div');
+  box.className = 'err';
+  box.innerHTML = '<span class="err-title">' + escapeHtml(title) + '</span>' + escapeHtml(detail || '');
+  if (retryText){
+    const b = document.createElement('button');
+    b.className = 'retry';
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg> حاول تاني';
+    b.onclick = () => { box.remove(); sendText(retryText); };
+    box.appendChild(b);
+  }
+  chatEl.appendChild(box);
+  scrollDown();
+}
+
+/* =========================================================
+   12) المفتاح والإعدادات
+   ========================================================= */
+function refreshStatus(){
+  if (apiKey){
+    statusDot.classList.add('on');
+    statusText.textContent = 'المفتاح محفوظ، وجاهز';
+    if (emptyEl) emptyEl.querySelector('#keyNotice').style.display = 'none';
+  } else {
+    statusDot.classList.remove('on');
+    statusText.textContent = 'مفيش مفتاح — وضع التجربة';
+    const n = emptyEl && emptyEl.querySelector('#keyNotice');
+    if (n) n.style.display = 'block';
+  }
+}
+function openSheet(){ keyInput.value = apiKey; modelSel.value = model; refreshStatus(); sheetWrap.classList.add('open'); }
+function closeSheet(){ sheetWrap.classList.remove('open'); }
+
+function refreshVoiceBtn(){
+  btnVoice.classList.toggle('on', voiceOn);
+  btnVoice.classList.toggle('muted', !voiceOn);
+  btnVoice.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
+  btnVoice.title = voiceOn ? 'الصوت شغال — دوس تقفله' : 'الصوت مقفول — دوس تشغله';
+  document.getElementById('icoVoiceOn').style.display  = voiceOn ? 'block' : 'none';
+  document.getElementById('icoVoiceOff').style.display = voiceOn ? 'none'  : 'block';
+  if (!voiceOn) stopSpeech();
+}
+function toggleVoice(){
+  voiceOn = !voiceOn;
+  localStorage.setItem(STORE_VOICE, voiceOn ? '1' : '0');
+  refreshVoiceBtn();
+  toast(voiceOn ? 'هقرا الردود بصوت' : 'قفلت قراءة الردود');
+}
+
+/* =========================================================
+   13) النطق: طابور جمل وقراءة بصوت
+   ========================================================= */
+const synth = window.speechSynthesis || null;
+let arVoice = null;
+
+function loadVoices(){
+  if (!synth) return;
+  const all = synth.getVoices() || [];
+  arVoice = all.find(v => /^ar(\b|-|_)/i.test(v.lang)) ||
+            all.find(v => /arabic|عرب/i.test(v.name)) || null;
+}
+if (synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
+
+/* نشيل أي علامات تنسيق قبل القراءة */
+function cleanForSpeech(t){
+  return t.replace(/```[\s\S]*?```/g,' كود. ')
+          .replace(/[`*_#>]/g,'')
+          .replace(/\s+/g,' ')
+          .trim();
+}
+
+function enqueueSpeech(sentence){
+  if (!voiceOn) return;              // الصوت مقفول، مفيش طابور
+  const clean = cleanForSpeech(sentence);
+  if (!clean) return;
+  speakQueue.push(clean);
+  if (!speakBusy) speakNext();
+}
+
+function speakNext(){
+  if (!synth || !voiceOn || !speakQueue.length){
+    speakBusy = false;
+    maybeBackToListening();
+    return;
+  }
+  const line = speakQueue.shift();
+  speakBusy = true;
+  speechStartAt = Date.now();
+  setPhase('speaking');
+
+  const my = speakGen;
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    if (my !== speakGen) return;      // اتلغى
+    speakBusy = false;
+    speakNext();
+  };
+
+  try {
+    const u = new SpeechSynthesisUtterance(line);
+    u.lang = 'ar-EG';
+    if (!arVoice) loadVoices();
+    if (arVoice) u.voice = arVoice;
+    u.rate = 1.02; u.pitch = 1;
+    u.onend = finish;
+    u.onerror = finish;
+    synth.speak(u);
+  } catch (e) {
+    console.warn('الصوت مش شغال:', e.message);
+    finish();
+  }
+}
+
+function stopSpeech(){
+  speakGen++;
+  speakQueue = [];
+  speakBusy = false;
+  if (synth){ try { synth.cancel(); } catch (e) {} }
+}
+
+/* نرجع نسمع تاني لما مفيش طلب شغال ومفيش كلام شغال */
+function maybeBackToListening(){
+  if (busy || streamOpen) return;
+  if (speakBusy || speakQueue.length) return;
+  if (!sessionOn){ setPhase('idle'); return; }
+  if (phase !== 'listening'){ setPhase('listening'); scheduleRestart(); }
+}
+
+/* =========================================================
+   14) السماع: التعرف على الصوت + اكتشاف نهاية الجملة
+   ========================================================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recSupported = !!SR;
+let rec = null;
+let recRunning = false;
+let recError = '';
+let restartTimer = null;
+
+function buildRecognition(){
+  const r = new SR();
+  r.lang = 'ar-EG';
+  r.continuous = true;
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+
+  r.onstart = () => {
+    recRunning = true;
+    if (sessionOn && phase !== 'speaking' && phase !== 'thinking') setPhase('listening');
+  };
+
+  r.onresult = (ev) => {
+    let interim = '', final = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++){
+      const part = ev.results[i][0].transcript || '';
+      if (ev.results[i].isFinal) final += part; else interim += part;
+    }
+    const piece = (final || interim).trim();
+
+    // مقاطعة: بدأ يتكلم واحنا بنتكلم
+    if (phase === 'speaking' || speakBusy){
+      if (Date.now() - speechStartAt < BARGE_GRACE) return;   // ده صدى صوتنا
+      if (piece.length >= 2){
+        stopSpeech();
+        heardBuf = '';
+        setPhase('listening');
+      } else {
+        return;
+      }
+    }
+
+    if (final) heardBuf = (heardBuf + ' ' + final).trim();
+    setHeard((heardBuf + ' ' + interim).trim());
+
+    if (sessionOn && phase === 'listening'){
+      resetSilence();
+      if (final) maybeFinish();
+    }
+  };
+
+  r.onerror = (ev) => {
+    recError = ev.error || 'unknown';
+    const msgs = {
+      'not-allowed': 'محتاج تسمح للمتصفح بالميكروفون. من إعدادات الموقع في Chrome اختار "السماح" وجرب تاني.',
+      'service-not-allowed': 'المتصفح مش سامح بالتعرف على الصوت دلوقتي.',
+      'audio-capture': 'مش لاقي ميكروفون على الجهاز.',
+      'network': 'التعرف على الصوت محتاج نت، والنت مش واصل. اكتب رسالتك عادي.',
+      'no-speech': ''
+    };
+    const fatal = ['not-allowed','service-not-allowed','audio-capture','network'];
+    if (fatal.includes(recError)){
+      stopSession();
+      toast(msgs[recError] || 'مشكلة في المايك.');
+    }
+  };
+
+  r.onend = () => {
+    recRunning = false;
+    // لو الجلسة شغالة ولسه بنسمع، نرجّع نشغّل التعرف تاني
+    if (sessionOn && phase === 'listening'){
+      if (heardBuf.trim()) { maybeFinish(); return; }
+      scheduleRestart();
+    }
+  };
+
+  return r;
+}
+
+function scheduleRestart(){
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(() => {
+    if (!sessionOn || phase !== 'listening' || recRunning) return;
+    try { rec.start(); } catch (e) { /* بدأ خلاص */ }
+  }, 260);
+}
+
+function resetSilence(){
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => {
+    if (sessionOn && phase === 'listening' && heardBuf.trim()) maybeFinish();
+  }, SILENCE_MS);
+}
+
+function maybeFinish(){
+  const text = heardBuf.trim();
+  if (!text) return;
+  heardBuf = '';
+  clearTimeout(silenceTimer);
+  setHeard('');
+  if (rec && recRunning){ try { rec.stop(); } catch (e) {} }
+  sendText(text);
+}
+
+function startListening(){
+  if (!recSupported){
+    toast('المتصفح ده مش بيدعم التعرف على الصوت. تقدر تكتب رسالتك عادي، والردود هتتقرا بصوت.');
+    return false;
+  }
+  if (!rec) rec = buildRecognition();
+  if (recRunning) return true;
+  heardBuf = '';
+  setHeard('');
+  setPhase('listening');
+  try { rec.start(); return true; }
+  catch (e){ return false; }
+}
+
+function stopListening(){
+  clearTimeout(silenceTimer);
+  if (rec && recRunning){ try { rec.stop(); } catch (e) {} }
+}
+
+function startSession(){
+  if (sessionOn) return;
+  sessionOn = true;
+  stopSpeech();
+  if (!startListening()){
+    sessionOn = false;
+    setPhase('idle');
+  }
+}
+
+function stopSession(){
+  sessionOn = false;
+  clearTimeout(restartTimer);
+  clearTimeout(silenceTimer);
+  stopListening();
+  stopSpeech();
+  heardBuf = '';
+  setHeard('');
+  setPhase('idle');
+}
+
+function toggleSession(){
+  if (sessionOn) stopSession();
+  else startSession();
+}
+
+/* =========================================================
+   15) تقطيع الكلام لجمل عشان نقراها وهي بتنزل
+   ========================================================= */
+let speechRemainder = '';
+
+function feedSpeech(chunk, flush){
+  speechRemainder += chunk;
+  const out = [];
+  let cut = 0;
+  for (let i = 0; i < speechRemainder.length; i++){
+    const ch = speechRemainder[i];
+    const isEnd = '.!?؟…\n'.includes(ch);
+    if (!isEnd) continue;
+    const next = speechRemainder[i+1];
+    if (!flush && (i === speechRemainder.length - 1 || (next && next !== ' ' && next !== '\n'))) continue;
+    out.push(speechRemainder.slice(cut, i+1));
+    cut = i + 1;
+  }
+  if (flush && cut < speechRemainder.length) out.push(speechRemainder.slice(cut));
+  speechRemainder = speechRemainder.slice(cut);
+  out.map(s => s.trim()).filter(s => s.length > 1).forEach(enqueueSpeech);
+}
+
+/* =========================================================
+   16) نداء Gemini بالستريمنج
+   ========================================================= */
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function buildBody(text){
+  const mdl = MODELS[model] ? model : 'gemini-4-hydrogen';
+  const gen = { temperature: 0.9, maxOutputTokens: 1024 };
+  if (thinkingOk && MODELS[mdl].thinking){
+    gen.thinkingConfig = { thinkingLevel: MODELS[mdl].thinking };
+  }
+  return {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: history.concat([{ role:'user', text:text }])
+                     .map(m => ({ role: m.role, parts: [{ text: m.text }] })),
+    generationConfig: gen
+  };
+}
+
+async function streamGemini(text, onDelta){
+  const mdl = MODELS[model] ? model : 'gemini-4-hydrogen';
+  const url = API_BASE + encodeURIComponent(mdl) + ':streamGenerateContent?alt=sse';
+
+  const call = async (body) => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify(body)
+  });
+
+  let res = await call(buildBody(text));
+
+  // لو الموديل رفض إعداد التفكير، نجرب تاني من غيره (مش بنلمس أخطاء المفتاح)
+  if (res.status === 400 && thinkingOk){
+    const copy = await res.clone().json().catch(() => null);
+    const msg = (copy && copy.error && copy.error.message) || '';
+    const aboutKey = /api key|API_KEY/i.test(msg);
+    const aboutConfig = /thinking|unknown name|invalid json|generationconfig/i.test(msg);
+    if (!aboutKey && aboutConfig){
+      thinkingOk = false;
+      res = await call(buildBody(text));
+    }
+  }
+
+  if (!res.ok){
+    const data = await res.json().catch(() => null);
+    const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+    const err = new Error(msg); err.status = res.status; throw err;
+  }
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  while (true){
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream:true });
+    let idx;
+    while ((idx = buf.indexOf('\n\n')) >= 0){
+      const block = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      for (const line of block.split('\n')){
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let obj = null;
+        try { obj = JSON.parse(payload); } catch (e) { continue; }
+        const cand = obj.candidates && obj.candidates[0];
+        if (!cand) continue;
+        const parts = (cand.content && cand.content.parts) || [];
+        for (const p of parts){
+          if (p.thought) continue;          // أفكار الموديل مش للقراءة
+          if (p.text) onDelta(p.text);
+        }
+      }
+    }
+  }
+}
+
+/* =========================================================
+   17) شرح الأخطاء بالعربي
+   ========================================================= */
+function explain(err){
+  const st = err.status || 0;
+  if (st === 400 || st === 401 || st === 403)
+    return ['المفتاح مش مظبوط', 'المفتاح اللي في الإعدادات مرفوض. افتح الإعدادات وتأكد إنك لصقت المفتاح كامل (بيبدأ بـ AIza).'];
+  if (st === 404)
+    return ['الموديل مش متاح', 'الموديل اللي مختاره مش موجود على مفتاحك. جرب موديل تاني من الإعدادات.'];
+  if (st === 429)
+    return ['الحصة خلصت مؤقتًا', 'وصلت لحد الاستخدام المسموح دلوقتي. استنى دقيقة وحاول تاني، أو جرب موديل تاني من الإعدادات.'];
+  if (st >= 500)
+    return ['سيرفر Google مشغول', 'جرّب تاني بعد شوية.'];
+  if (/Failed to fetch|NetworkError|Load failed/i.test(err.message || ''))
+    return ['النت مش واصل', 'اتأكد من الإنترنت على تليفونك وحاول تاني.'];
+  return ['حصلت مشكلة', err.message || 'حاول تاني.'];
+}
+
+/* رد محلي في وضع التجربة (مفيش مفتاح) */
+function demoReply(text){
+  const short = text.length > 100 ? text.slice(0, 100) + '…' : text;
+  return 'أنا في وضع التجربة من غير مفتاح، فمش هرد بذكاء اصطناعي حقيقي. ' +
+         'سمعتك بتقول: ' + short + ' ' +
+         'حط مفتاح Gemini من الإعدادات، وبعدها هرد عليك فعليًا.';
+}
+
+/* =========================================================
+   18) الإرسال: رد ستريمنج + كلام + رجوع للسماع
+   ========================================================= */
+async function sendText(raw){
+  const text = (raw || '').trim();
+  if (!text || busy) return;
+
+  stopListening();          // مانسمعش واحنا بنفكر
+  busy = true;
+  sendBtn.disabled = true;
+  lastFail = '';
+  hideEmpty();
+  addBubble('user', text);
+  inputEl.value = '';
+  autoGrow();
+  setHeard('');
+
+  const my = ++genId;
+  stopSpeech();
+  speechRemainder = '';
+  setPhase('thinking');
+
+  const bubble = addBubble('bot', '');
+  bubble.classList.add('streaming');
+  let full = '';
+
+  const onDelta = (d) => {
+    if (my !== genId) return;
+    full += d;
+    bubble.innerHTML = formatText(full);
+    scrollDown();
+    feedSpeech(d, false);
+  };
+
+  streamOpen = true;
+  try {
+    if (!apiKey){
+      await sleep(650);
+      if (my !== genId) return;
+      full = demoReply(text);
+      bubble.innerHTML = formatText(full);
+      scrollDown();
+      feedSpeech(full, true);
+    } else {
+      await streamGemini(text, onDelta);
+      feedSpeech('', true);
+    }
+
+    streamOpen = false;
+    bubble.classList.remove('streaming');
+    if (!full.trim()) throw Object.assign(new Error('مفيش رد'), { status:0, blocked:true });
+
+    history.push({ role:'user', text });
+    history.push({ role:'model', text: full });
+    if (history.length > 24) history = history.slice(-24);
+
+    // لو مفيش كلام (الصوت مقفول أو الطابور خلص) نرجع نسمع
+    maybeBackToListening();
+  } catch (err) {
+    streamOpen = false;
+    bubble.classList.remove('streaming');
+    if (!full.trim()) bubble.remove();
+    const [title, detail] = explain(err);
+    lastFail = text;
+    showError(title, detail, text);
+    console.error('Gemini error:', err.status, err.message);
+    stopSpeech();
+  } finally {
+    busy = false;
+    sendBtn.disabled = !inputEl.value.trim();
+    maybeBackToListening();
+  }
+}
+
+function autoGrow(){
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + 'px';
+}
+
+/* =========================================================
+   19) الأحداث
+   ========================================================= */
+orbEl.addEventListener('click', toggleSession);
+btnVoice.addEventListener('click', toggleVoice);
+sendBtn.addEventListener('click', () => sendText(inputEl.value));
+
+inputEl.addEventListener('input', () => {
+  autoGrow();
+  sendBtn.disabled = !inputEl.value.trim() || busy;
+});
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendText(inputEl.value); }
+});
+document.getElementById('chips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip) sendText(chip.textContent);
+});
+
+document.getElementById('btnSettings').addEventListener('click', openSheet);
+document.getElementById('btnClose').addEventListener('click', closeSheet);
+document.getElementById('backdrop').addEventListener('click', closeSheet);
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const k = keyInput.value.trim();
+  if (!k){ toast('الصق المفتاح الأول'); return; }
+  if (k.length < 20){ toast('المفتاح ده شكله مش كامل'); return; }
+  apiKey = k;
+  model  = modelSel.value;
+  thinkingOk = true;
+  localStorage.setItem(STORE_KEY, apiKey);
+  localStorage.setItem(STORE_MODEL, model);
+  refreshStatus();
+  closeSheet();
+  toast('تم الحفظ');
+});
+
+document.getElementById('btnDeleteKey').addEventListener('click', () => {
+  apiKey = '';
+  localStorage.removeItem(STORE_KEY);
+  keyInput.value = '';
+  refreshStatus();
+  toast('تم مسح المفتاح');
+});
+
+document.getElementById('btnEye').addEventListener('click', () => {
+  keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+});
+
+document.getElementById('btnClear').addEventListener('click', () => {
+  genId++;                    // نلغي أي رد جاي
+  stopSpeech();
+  history = [];
+  lastFail = '';
+  chatEl.innerHTML = '';
+  chatEl.appendChild(emptyEl);
+  emptyEl.style.display = '';
+  refreshStatus();
+  setHeard('');
+  if (sessionOn) setPhase('listening');
+  toast('محادثة جديدة');
+});
+
+window.addEventListener('resize', scrollDown);
+
+/* =========================================================
+   20) البداية
+   ========================================================= */
+refreshStatus();
+refreshVoiceBtn();
+autoGrow();
+setPhase('idle');
+if (!recSupported){
+  orbEl.style.opacity = '.85';
+  stateEl.textContent = 'المتصفح مش بيدعم المايك — اكتب رسالتك';
+}
+
+/* نقطة ربط للاختبار والتطوير بعدين */
+window.ahmadApp = {
+  sendText,
+  startSession, stopSession,
+  get phase(){ return phase; },
+  get sessionOn(){ return sessionOn; },
+  get heard(){ return heardBuf; },
+  get voiceOn(){ return voiceOn; },
+  get queue(){ return speakQueue.slice(); },
+  get arVoice(){ return arVoice ? arVoice.name + ' / ' + arVoice.lang : null; },
+  get recSupported(){ return recSupported; },
+  get thinkingOk(){ return thinkingOk; },
+  setKey(k){ apiKey = k; },
+  setModel(m){ model = m; }
+};
+</script>
+</body>
+</html>
