@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Ahmad ai</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -21,6 +27,9 @@ main{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:
 #orb.speak{border-color:#25c281;box-shadow:0 0 0 10px rgba(37,194,129,.12);animation:p 1.2s infinite}
 @keyframes p{50%{transform:scale(1.04)}}
 #state{text-align:center;color:#93a6cc;font-size:13px;margin-bottom:6px}
+#updatebar{display:none;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;background:#12203a;border-bottom:1px solid #2b3a63;color:#cfe0ff;font-size:12px}
+#updatebar.on{display:flex}
+#updatebtn{border:0;background:#1f6feb;color:#fff;font-size:12px;font-weight:700;padding:7px 14px;border-radius:10px}
 #stop{display:none;margin:0 auto 10px;padding:8px 18px;border-radius:12px;border:1px solid #5a2136;background:#2a1420;color:#ffc9d6;font-size:13px;font-weight:700}
 body.active #stop{display:block}
 .msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
@@ -54,6 +63,7 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
     <div class="sub">مساعد صوتي بيرد ويسمعك</div>
   </div>
 </header>
+<div id="updatebar"><span>فيه نسخة جديدة من Ahmad ai</span><button id="updatebtn">تحديث</button></div>
 <main id="chat">
   <button id="orb">🎙</button>
   <div id="state">دوس على الدايرة واتكلم</div>
@@ -82,6 +92,8 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
     <div class="note" id="diag">آخر رد: —</div>
     <button class="no" id="ttstest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار الصوت الواقعي</button>
     <div class="note" id="ttsout">—</div>
+    <button class="ok" id="install" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">تثبيت التطبيق</button>
+    <div class="note" id="installnote">—</div>
     <div class="row"><button class="ok" id="save">حفظ</button><button class="no" id="close">إغلاق</button></div>
     <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div>
   </div>
@@ -91,6 +103,7 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
    1) الإعدادات والتخزين (نفس المفاتيح القديمة عشان محتواه يفضل)
    ============================================================ */
 var K='ahmad_key', M='ahmad_model', V='ahmad_voice';
+var CHAT_KEY='ahmad_chat', HIST_KEY='ahmad_hist';
 var key=localStorage.getItem(K)||'';
 var model=localStorage.getItem(M)||'gemini-3.8-flash';
 var voiceOn=localStorage.getItem(V)!=='0';
@@ -101,6 +114,7 @@ var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسي�
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
+var BUILD='27';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -133,6 +147,7 @@ function add(text,cls){
   d.textContent=text;
   chat.appendChild(d);
   chat.scrollTop=chat.scrollHeight;
+  saveChat();
   return d;
 }
 
@@ -671,6 +686,7 @@ function ask(text){
     add(out,'ai');
     hist.push({role:'user',parts:[{text:text}]},{role:'model',parts:[{text:out}]});
     if(hist.length>20) hist=hist.slice(-20);
+    saveChat();
     if(r.fallback) add('الموديل الأساسي كان مشغول، فردّ عليك '+(MODEL_LABEL[r.mdl]||r.mdl)+'.','tag');
     speakReply(out, my);
   }).catch(function(e){
@@ -735,6 +751,7 @@ document.getElementById('clr').onclick=function(){
   stopAll();
   hist=[];
   Array.prototype.slice.call(chat.querySelectorAll('.msg')).forEach(function(n){ n.remove(); });
+  try{ localStorage.removeItem(CHAT_KEY); localStorage.removeItem(HIST_KEY); }catch(e){}
 };
 
 function openSheet(){
@@ -742,6 +759,7 @@ function openSheet(){
   document.getElementById('mdl').value=model;
   document.getElementById('eng').value=engine;
   var dg=document.getElementById('diag'); if(dg) dg.textContent='آخر رد: '+lastDiag;
+  updateInstall();
   document.getElementById('sheet').classList.add('on');
 }
 document.getElementById('cfg').onclick=openSheet;
@@ -801,10 +819,153 @@ document.getElementById('ttstest').onclick=function(){
   testTts().then(function(m){ out.textContent=m; }, function(m){ out.textContent='خطأ: '+m; });
 };
 
+/* ============================================================
+   10) تثبيت التطبيق على الشاشة الرئيسية (PWA)
+   ============================================================ */
+var installEvent=null;
+
+function isStandalone(){
+  try{
+    if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  }catch(e){}
+  return navigator.standalone===true;
+}
+function updateInstall(){
+  var b=document.getElementById('install'), n=document.getElementById('installnote');
+  if(!b || !n) return;
+  if(isStandalone()){
+    b.style.display='none';
+    n.textContent='التطبيق مفتوح دلوقتي كتطبيق مثبت.';
+    return;
+  }
+  b.style.display='block';
+  n.textContent = installEvent
+    ? 'دوس على الزرار ده وهيتركب على الشاشة الرئيسية.'
+    : 'من كروم: ⋮ (التلات نقط فوق) ثم «إضافة إلى الشاشة الرئيسية».';
+}
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  installEvent=e;
+  updateInstall();
+});
+window.addEventListener('appinstalled', function(){
+  installEvent=null;
+  updateInstall();
+});
+document.getElementById('install').onclick=function(){
+  primeAudio();
+  var n=document.getElementById('installnote');
+  if(installEvent){
+    try{ installEvent.prompt(); }catch(e){}
+    installEvent.userChoice.then(function(){ installEvent=null; updateInstall(); }, function(){ installEvent=null; updateInstall(); });
+    return;
+  }
+  n.textContent='من كروم: ⋮ (التلات نقط فوق) ثم «إضافة إلى الشاشة الرئيسية» ثم «تثبيت».';
+};
+
+/* ============================================================
+   11) service worker: يفتح بسرعة ويشتغل لو النت وقع
+   ============================================================ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+
+/* ============================================================
+   12) نحفظ المحادثة عشان تفضل موجودة بعد أي تحديث
+   ============================================================ */
+var restoring=false;
+function saveChat(){
+  if(restoring) return;
+  try{
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist));
+    var msgs=Array.prototype.slice.call(chat.querySelectorAll('.msg'))
+      .slice(-40)
+      .map(function(n){ return {cls:n.className.replace('msg ',''), text:n.textContent}; });
+    localStorage.setItem(CHAT_KEY, JSON.stringify(msgs));
+  }catch(e){}
+}
+function restoreChat(){
+  restoring=true;
+  try{
+    var h=JSON.parse(localStorage.getItem(HIST_KEY)||'[]');
+    if(Array.isArray(h)) hist=h;
+    var ms=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');
+    if(Array.isArray(ms)) ms.forEach(function(m){ if(m && m.text) add(m.text, m.cls||'ai'); });
+  }catch(e){}
+  restoring=false;
+}
+
+/* ============================================================
+   13) التحديث: بنقارن version.txt بالنسخة الشغالة
+   ============================================================ */
+var updateSeen=false;
+function showUpdate(){
+  if(updateSeen) return;
+  updateSeen=true;
+  var b=document.getElementById('updatebar');
+  if(b) b.classList.add('on');
+}
+function checkUpdate(){
+  if(!navigator.onLine) return;
+  fetch('./version.txt?ts='+Date.now(),{cache:'no-store'})
+    .then(function(r){ return r.ok ? r.text() : ''; })
+    .then(function(t){
+      var v=String(t||'').trim();
+      if(v && v!==BUILD) showUpdate();
+    })
+    .catch(function(){});
+}
+function waitSettled(reg){
+  return new Promise(function(resolve){
+    var tries=0;
+    (function poll(){
+      tries++;
+      var busy = reg && (reg.installing || reg.waiting);
+      if(!busy || tries>10){ resolve(); return; }
+      setTimeout(poll, 200);
+    })();
+  });
+}
+function doUpdate(){
+  var btn=document.getElementById('updatebtn');
+  if(btn){ btn.disabled=true; btn.textContent='بيحدث...'; }
+  saveChat();
+  var finished=false;
+  function done(){ if(finished) return; finished=true; try{ location.reload(); }catch(e){} }
+  var regP = ('serviceWorker' in navigator && navigator.serviceWorker.getRegistration)
+    ? navigator.serviceWorker.getRegistration().catch(function(){ return null; })
+    : Promise.resolve(null);
+  regP.then(function(reg){
+    if(!reg) return;
+    if(reg.waiting){ try{ reg.waiting.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
+    return reg.update().catch(function(){}).then(function(){ return waitSettled(reg); });
+  }).then(function(){
+    /* نمسح النسخة المخزنة من الصفحة بس، عشان ما نكسرش التطبيق أوفلاين.
+       الـ worker الجديد بيمسح الكاش القديم كله في activate */
+    if(!window.caches) return;
+    return caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){
+        return caches.open(k).then(function(c){
+          return Promise.all([c.delete('./app.html'), c.delete('./')]);
+        }).catch(function(){});
+      }));
+    }).catch(function(){});
+  }).then(done, done);
+  setTimeout(done, 8000);          /* ما نعلّقهوش لو حاجة اتأخرت */
+}
+document.getElementById('updatebtn').onclick=doUpdate;
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
+window.addEventListener('focus', function(){ checkUpdate(); });
+window.addEventListener('pageshow', function(){ checkUpdate(); });
+
 /* البداية */
 document.getElementById('spk').textContent=voiceOn?'🔊':'🔇';
 setMode('idle');
+restoreChat();                  /* المحادثة القديمة ترجع زي ما هي */
 document.getElementById('eng').value=engine;
+checkUpdate();                  /* نشوف لو فيه نسخة أحدث */
 if(key && engine!=='browser') findTtsModel();   // نجهز موديل الصوت الواقعي في الخلفية
 if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err');
 </script>
