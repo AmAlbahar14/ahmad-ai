@@ -514,7 +514,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='37';          // لازم يطابق version.txt في الموقع
+var BUILD='38';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -1201,7 +1201,7 @@ function ask(text, parts, thumbs){
       }else if(code==='TO'){
         add('الطلب خد وقت طويل ومجاش رد (كود TO). جرب تاني، ولو تكرر جرب تسأل أقصر.','err');
       }else if(code==='NET' || code==='NET-OFF'){
-        add('مش قادر أوصل للسيرفر دلوقتي (كود '+code+'). اتأكد من النت وجرب تاني 🙏','err');
+        add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
       }else{
         add('حصلت مشكلة في الرد (كود '+code+'). جرب تبعته تاني، ولو كررت نفس المشكلة قولي الكود.','err');
       }
@@ -1235,7 +1235,7 @@ function ask(text, parts, thumbs){
     if(isAbort(e) && userStop) return;            /* إلغاء مقصود منه */
     var code=failCode(null,e);
     diag('فشل ('+code+')', String((e && e.message)||e).slice(0,200));
-    add('مش قادر أوصل للسيرفر دلوقتي (كود '+code+'). اتأكد من النت وجرب تاني 🙏','err');
+    add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
     loop=false; setMode('idle');
   });
 }
