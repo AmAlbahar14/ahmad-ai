@@ -76,10 +76,12 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
     </select>
     <label for="eng">نوع الصوت</label>
     <select id="eng">
-      <option value="gemini">صوت واقعي (Gemini)</option>
       <option value="browser">صوت المتصفح</option>
+      <option value="gemini">صوت واقعي (Gemini)</option>
     </select>
     <div class="note" id="diag">آخر رد: —</div>
+    <button class="no" id="ttstest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار الصوت الواقعي</button>
+    <div class="note" id="ttsout">—</div>
     <div class="row"><button class="ok" id="save">حفظ</button><button class="no" id="close">إغلاق</button></div>
     <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div>
   </div>
@@ -191,7 +193,7 @@ function stopSay(){
 /* ============================================================
    5-أ) صوت المتصفح (خطة احتياطية لو الصوت الواقعي فشل)
    ============================================================ */
-function browserSpeak(clean, my){
+function browserSpeak(clean, my, isPrimary){
   var u=new SpeechSynthesisUtterance(clean);
   u.lang=(bestVoice && bestVoice.lang) || 'ar-EG';
   if(bestVoice) u.voice=bestVoice;
@@ -206,11 +208,13 @@ function browserSpeak(clean, my){
     if(my!==token) return;
     afterSpeak(my);
   }
+  u.onstart=function(){ if(isPrimary) diag('صوت المتصفح',''); };
   u.onend=fin;
   u.onerror=function(e){
     var err=(e && e.error) || '';
     /* لو إحنا اللي وقفنا الكلام (barge-in) مش بنعتبره خطأ */
     if(err==='interrupted' || err==='canceled' || err==='aborted'){ done=true; if(speakWatch){clearTimeout(speakWatch); speakWatch=null;} return; }
+    if(isPrimary) diag('صوت المتصفح', 'خطأ: '+err);
     fin();
   };
   /* watchdog: على أندرويد ساعات onend مبيوصلش */
@@ -219,7 +223,8 @@ function browserSpeak(clean, my){
   try{
     if(synth.paused) synth.resume();
     synth.speak(u);
-  }catch(e){ fin(); }
+    if(isPrimary) diag('صوت المتصفح','');
+  }catch(e){ if(isPrimary) diag('صوت المتصفح','مش قادر أتكلم'); fin(); }
 }
 
 /* ============================================================
@@ -228,7 +233,13 @@ function browserSpeak(clean, my){
    والرد مايتسكتش أبداً طالما الصوت مفتوح.
    ============================================================ */
 var ENGINE_KEY='ahmad_voice_engine', TTS_KEY='ahmad_tts_model';
-var engine=localStorage.getItem(ENGINE_KEY)||'gemini';   // gemini | browser
+var ENGINE_MIGRATED='ahmad_voice_engine_v2';
+/* الافتراضي صوت المتصفح. مرة واحدة بنصفّر أي قيمة قديمة، وبعدها اختياره هو اللي يمشي */
+var engine=localStorage.getItem(ENGINE_KEY)||'browser';   // browser | gemini
+if(!localStorage.getItem(ENGINE_MIGRATED)){
+  engine='browser';
+  try{ localStorage.setItem(ENGINE_KEY,engine); localStorage.setItem(ENGINE_MIGRATED,'1'); }catch(e){}
+}
 var ttsModel=localStorage.getItem(TTS_KEY)||'';
 var actx=null, curSource=null, audioWatch=null, ttsPromise=null;
 var attempt=0;          // رقم محاولة النطق الحالية: أي محاولة جديدة تلغي اللي قبلها
@@ -422,7 +433,7 @@ function ttsRequest(mdl, text){
     return o;
   }).then(function(o){
     var a=pickAudio(o);
-    if(a) return {audio:a, status:o.status};
+    if(a) return {audio:a, status:o.status, body:String(o.body||'')};
     /* الشكل التاني الموثق لموديلات TTS الجديدة */
     return postJson('https://generativelanguage.googleapis.com/v1beta/interactions',{
       model:mdl,
@@ -431,7 +442,7 @@ function ttsRequest(mdl, text){
       generation_config:{speech_config:[{voice:'Kore'}]}
     }).then(function(o2){
       var a2=pickAudio(o2);
-      return {audio:a2, status:(a2?o2.status:o.status)};
+      return {audio:a2, status:(a2?o2.status:o.status), body:String((a2?o2:o).body||'')};
     });
   });
 }
@@ -451,12 +462,14 @@ function speakRealistic(clean, my, aid, onStart){
 /* ---------- اختيار المسار ---------- */
 function speakReply(text, my){
   var clean=cleanForSpeech(text);
-  if(!voiceOn || !clean){ afterSpeak(my); return; }
+  if(!voiceOn){ diag('الصوت مقفول',''); if(my===token) afterSpeak(my); return; }
+  if(!clean){ diag('مفيش نص يتكلم',''); if(my===token) afterSpeak(my); return; }
+  diag('بيتكلم...','');            // بنكتب السطر قبل أي شغل صوت
   setMode('speak');
   stopAudio();
   var aid=++attempt;
   if(engine!=='browser' && key) geminiSpeech(clean, my, aid);
-  else { diag('صوت المتصفح',''); browserSpeak(clean, my); }
+  else browserSpeak(clean, my, true);
 }
 
 /* صوت Gemini مضمون: يا جيميني يا متصفح، مش سكوت */
@@ -743,6 +756,49 @@ document.getElementById('save').onclick=function(){
   if(engine!=='browser' && key) findTtsModel();
   document.getElementById('sheet').classList.remove('on');
   add('تم حفظ الإعدادات.','err');
+};
+
+/* ============================================================
+   9) اختبار الصوت الواقعي: بيقول بالظبط ايه اللي بيحصل
+   ============================================================ */
+function testTts(){
+  if(!key) return Promise.resolve('مفيش مفتاح محفوظ. حط المفتاح واضغط حفظ الأول.');
+  var SENT='أهلاً يا أحمد، أنا أحمد آي. الاختبار ده بيقول إذا كان الصوت الواقعي شغال ولا لأ.';
+  var msg=[];
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':key}})
+    .then(function(r){ return r.text().then(function(t){ return {status:r.status, body:t}; }); })
+    .then(function(o){
+      if(o.status!==200) return 'قايمة الموديلات: HTTP '+o.status+' — '+String(o.body||'').slice(0,120);
+      var d; try{ d=JSON.parse(o.body); }catch(e){ return 'قايمة الموديلات: مش قادر أقرا الرد — '+String(o.body||'').slice(0,120); }
+      var ms=(d && d.models) || [], pick='';
+      for(var i=0;i<ms.length;i++){
+        var n=String(ms[i].name||'');
+        if(n.toLowerCase().indexOf('tts')>=0){ pick=n.replace(/^models\//,''); break; }
+      }
+      if(!pick){
+        var names=ms.map(function(m){ return String(m.name||'').replace(/^models\//,''); }).slice(0,8).join(', ');
+        return 'مفيش موديل TTS في قائمتك ('+ms.length+' موديل: '+names+')';
+      }
+      ttsModel=pick;
+      try{ localStorage.setItem(TTS_KEY,pick); }catch(e){}
+      msg.push('موديل TTS: '+pick);
+      return ttsRequest(pick, SENT).then(function(res){
+        if(!res || !res.audio){
+          return msg.join(' — ')+' — الطلب رجّع HTTP '+((res && res.status) || '?')+' من غير صوت: '+String((res && res.body) || '').slice(0,120);
+        }
+        msg.push('HTTP '+res.status);
+        return playAudioBytes(b64ToBytes(res.audio.data), res.audio.mime, ++attempt, null)
+          .then(function(){ return msg.join(' — ')+' — شغال'; },
+                function(e){ return msg.join(' — ')+' — الصوت وصل بس مش بيتشغل: '+((e && (e.detail || e.message)) || 'خطأ'); });
+      });
+    })
+    .catch(function(e){ return 'خطأ: '+((e && (e.detail || e.message)) || e); });
+}
+document.getElementById('ttstest').onclick=function(){
+  primeAudio();
+  var out=document.getElementById('ttsout');
+  out.textContent='بجرب...';
+  testTts().then(function(m){ out.textContent=m; }, function(m){ out.textContent='خطأ: '+m; });
 };
 
 /* البداية */
