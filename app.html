@@ -79,6 +79,7 @@ input,select{width:100%;background:#131b30;border:1px solid #24304f;color:#e8eef
       <option value="gemini">صوت واقعي (Gemini)</option>
       <option value="browser">صوت المتصفح</option>
     </select>
+    <div class="note" id="diag">آخر رد: —</div>
     <div class="row"><button class="ok" id="save">حفظ</button><button class="no" id="close">إغلاق</button></div>
     <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div>
   </div>
@@ -223,18 +224,50 @@ function browserSpeak(clean, my){
 
 /* ============================================================
    5-ب) الصوت الواقعي: Gemini TTS + تشغيل بـ Web Audio
+   قاعدة أساسية: أي فشل هنا بيرجع فوراً لصوت المتصفح،
+   والرد مايتسكتش أبداً طالما الصوت مفتوح.
    ============================================================ */
 var ENGINE_KEY='ahmad_voice_engine', TTS_KEY='ahmad_tts_model';
 var engine=localStorage.getItem(ENGINE_KEY)||'gemini';   // gemini | browser
-var ttsModel=localStorage.getItem(TTS_KEY)||'';          // بيتكشف من قايمة الموديلات
+var ttsModel=localStorage.getItem(TTS_KEY)||'';
 var actx=null, curSource=null, audioWatch=null, ttsPromise=null;
+var attempt=0;          // رقم محاولة النطق الحالية: أي محاولة جديدة تلغي اللي قبلها
+var lastDiag='—';
 
+/* سطر التشخيص اللي في الإعدادات: مين اللي اتكلم فعلاً وليه */
+function diag(who, detail){
+  lastDiag = who + (detail ? ' — ' + detail : '');
+  var el=document.getElementById('diag');
+  if(el) el.textContent='آخر رد: '+lastDiag;
+}
+function err(detail){ var e=new Error(detail); e.detail=detail; return e; }
+
+/* ---------- Web Audio ---------- */
 function getCtx(){
   var AC=window.AudioContext || window.webkitAudioContext;
   if(!AC) return null;
-  if(!actx) actx=new AC();
-  if(actx.state==='suspended'){ try{ actx.resume(); }catch(e){} }
+  if(!actx){ try{ actx=new AC(); }catch(e){ return null; } }
   return actx;
+}
+/* بنجهز الصوت جوه لمسة المستخدم (الدايرة / الإرسال / الإيقاف) */
+function primeAudio(){
+  var ctx=getCtx();
+  if(!ctx) return;
+  try{ if(ctx.state==='suspended') ctx.resume(); }catch(e){}
+}
+/* بنتأكد إن الصوت شغال قبل ما نشغل أي حاجة */
+function ensureCtx(){
+  return new Promise(function(resolve){
+    var ctx;
+    try{ ctx=getCtx(); }catch(e){ return resolve(null); }
+    if(!ctx) return resolve(null);
+    if(ctx.state==='running') return resolve(ctx);
+    var t=setTimeout(function(){ resolve(ctx.state==='running'?ctx:null); }, 1200);
+    try{
+      ctx.resume().then(function(){ clearTimeout(t); resolve(ctx.state==='running'?ctx:null); },
+                        function(){ clearTimeout(t); resolve(null); });
+    }catch(e){ clearTimeout(t); resolve(null); }
+  });
 }
 function stopAudio(){
   if(audioWatch){ clearTimeout(audioWatch); audioWatch=null; }
@@ -262,48 +295,59 @@ function pcmToBuffer(ctx, bytes, rate, channels){
   }
   return buf;
 }
-/* بيشغّل الصوت، والـ Promise بيخلص لما الصوت يخلص */
-function playAudioBytes(bytes, mime){
+/* صوت فاضي (كله أصفار) مش نطق، فبنعتبره فشل */
+function bufferIsSilent(buf){
+  var ch=buf.numberOfChannels;
+  for(var c=0;c<ch;c++){
+    var d=buf.getChannelData(c), n=Math.min(d.length, 240000);
+    for(var i=0;i<n;i++){ if(d[i]>0.002 || d[i]<-0.002) return false; }
+  }
+  return true;
+}
+/* بيشغّل الصوت، والـ Promise بيخلص لما الصوت يخلص فعلاً */
+function playAudioBytes(bytes, mime, aid, onStart){
   return new Promise(function(resolve, reject){
-    var ctx;
-    try{ ctx=getCtx(); }catch(e){ return reject(e); }
-    if(!ctx) return reject(new Error('no audio context'));
-    var m=String(mime||'').toLowerCase();
-    var rate=24000, rm=/rate=(\d+)/.exec(m); if(rm) rate=parseInt(rm[1],10);
-    var chs=1, cm=/channels=(\d+)/.exec(m); if(cm) chs=parseInt(cm[1],10);
-    var isWav=(bytes[0]===0x52 && bytes[1]===0x49 && bytes[2]===0x46 && bytes[3]===0x46);
-    var rawPcm=(m.indexOf('l16')>=0 || m.indexOf('pcm')>=0 ||
-                (!isWav && m.indexOf('wav')<0 && m.indexOf('mpeg')<0 && m.indexOf('mp3')<0 && m.indexOf('ogg')<0 && m.indexOf('webm')<0));
-    function start(buf){
-      var src;
-      try{
-        src=ctx.createBufferSource();
-        src.buffer=buf;
-        src.connect(ctx.destination);
-        curSource=src;
-      }catch(e){ return reject(e); }
-      var done=false;
-      function fin(){
-        if(done) return;
-        done=true;
-        if(audioWatch){ clearTimeout(audioWatch); audioWatch=null; }
-        try{ src.disconnect(); }catch(e){}
-        if(curSource===src) curSource=null;
-        resolve();
+    ensureCtx().then(function(ctx){
+      if(!ctx) return reject(err('الصوت مش مسموح في المتصفح'));
+      if(aid!==attempt) return reject(err('اتلغى'));
+      var m=String(mime||'').toLowerCase();
+      var rate=24000, rm=/rate=(\d+)/.exec(m); if(rm) rate=parseInt(rm[1],10);
+      var chs=1, cm=/channels=(\d+)/.exec(m); if(cm) chs=parseInt(cm[1],10);
+      var isWav=(bytes[0]===0x52 && bytes[1]===0x49 && bytes[2]===0x46 && bytes[3]===0x46);
+      var rawPcm=(m.indexOf('l16')>=0 || m.indexOf('pcm')>=0 ||
+                  (!isWav && m.indexOf('wav')<0 && m.indexOf('mpeg')<0 && m.indexOf('mp3')<0 && m.indexOf('ogg')<0 && m.indexOf('webm')<0));
+      function start(buf){
+        try{
+          if(!buf || !buf.duration || buf.duration<0.05) return reject(err('الصوت فاضي'));
+          if(bufferIsSilent(buf)) return reject(err('الصوت فاضي'));
+          if(aid!==attempt) return reject(err('اتلغى'));
+          var src=ctx.createBufferSource();
+          src.buffer=buf;
+          src.connect(ctx.destination);
+          curSource=src;
+          var done=false;
+          function fin(){
+            if(done) return;
+            done=true;
+            if(audioWatch){ clearTimeout(audioWatch); audioWatch=null; }
+            try{ src.disconnect(); }catch(e){}
+            if(curSource===src) curSource=null;
+            resolve();
+          }
+          src.onended=fin;
+          audioWatch=setTimeout(fin, Math.round(buf.duration*1000)+3000);
+          src.start(0);
+          if(onStart) onStart();
+        }catch(e){ reject(err('مشكلة في تشغيل الصوت')); }
       }
-      src.onended=fin;
-      /* watchdog على قد طول الصوت نفسه */
-      audioWatch=setTimeout(fin, Math.round((buf.duration||5)*1000)+3000);
-      try{ src.start(0); }catch(e){ reject(e); }
-    }
-    if(rawPcm){
-      try{ start(pcmToBuffer(ctx, bytes, rate, chs)); }catch(e){ reject(e); }
-      return;
-    }
-    var ab=bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
-    try{
-      ctx.decodeAudioData(ab, function(buf){ start(buf); }, function(){ reject(new Error('decode failed')); });
-    }catch(e){ reject(e); }
+      try{
+        if(rawPcm){ start(pcmToBuffer(ctx, bytes, rate, chs)); return; }
+        var ab=bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+        ctx.decodeAudioData(ab,
+          function(buf){ try{ start(buf); }catch(e){ reject(err('فشل فك الصوت')); } },
+          function(){ reject(err('فشل فك الصوت')); });
+      }catch(e){ reject(err('فشل فك الصوت')); }
+    }, function(){ reject(err('الصوت مش مسموح في المتصفح')); });
   });
 }
 
@@ -315,7 +359,7 @@ function findTtsModel(){
   ttsPromise=fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':key}})
     .then(function(r){ return r.text().then(function(t){ return {status:r.status, body:t}; }); })
     .then(function(o){
-      if(o.status!==200) throw new Error('models '+o.status);
+      if(o.status!==200) throw err('قايمة الموديلات: HTTP '+o.status);
       var d=JSON.parse(o.body), ms=(d && d.models) || [], pick='';
       for(var i=0;i<ms.length;i++){
         var n=String(ms[i].name||'');
@@ -378,45 +422,73 @@ function ttsRequest(mdl, text){
     return o;
   }).then(function(o){
     var a=pickAudio(o);
-    if(a) return a;
+    if(a) return {audio:a, status:o.status};
     /* الشكل التاني الموثق لموديلات TTS الجديدة */
     return postJson('https://generativelanguage.googleapis.com/v1beta/interactions',{
       model:mdl,
       input:[{type:'user_input',content:[{type:'text',text:text,annotations:[{type:'speech_metadata',style:'طبيعي وودود بالمصري'}]}]}],
       response_format:{type:'audio'},
       generation_config:{speech_config:[{voice:'Kore'}]}
-    }).then(pickAudio);
+    }).then(function(o2){
+      var a2=pickAudio(o2);
+      return {audio:a2, status:(a2?o2.status:o.status)};
+    });
   });
 }
 
-function speakRealistic(clean, my){
+function speakRealistic(clean, my, aid, onStart){
   return findTtsModel().then(function(mdl){
-    if(!mdl) throw new Error('no tts model');
-    if(my!==token) throw new Error('cancelled');
+    if(!mdl) throw err('مفيش موديل TTS');
+    if(my!==token) throw err('اتلغى');
     return ttsRequest(mdl, clean);
-  }).then(function(audio){
-    if(!audio || !audio.data) throw new Error('no audio');
-    if(my!==token) throw new Error('cancelled');
-    return playAudioBytes(b64ToBytes(audio.data), audio.mime);
+  }).then(function(res){
+    if(!res || !res.audio) throw err('Gemini: HTTP '+((res && res.status) || '?'));
+    if(my!==token) throw err('اتلغى');
+    return playAudioBytes(b64ToBytes(res.audio.data), res.audio.mime, aid, onStart);
   });
 }
 
-/* ننطق الرد: صوت Gemini الواقعي، ولو فشل أي حاجة نرجع لصوت المتصفح بهدوء */
+/* ---------- اختيار المسار ---------- */
 function speakReply(text, my){
   var clean=cleanForSpeech(text);
   if(!voiceOn || !clean){ afterSpeak(my); return; }
   setMode('speak');
-  stopSay();
-  if(engine!=='browser' && key){
-    speakRealistic(clean, my).then(function(){
-      if(my===token) afterSpeak(my);
-    }, function(){
-      if(my!==token) return;
-      browserSpeak(clean, my);        // فشل صامت: نكمل بصوت المتصفح
-    });
-    return;
+  stopAudio();
+  var aid=++attempt;
+  if(engine!=='browser' && key) geminiSpeech(clean, my, aid);
+  else { diag('صوت المتصفح',''); browserSpeak(clean, my); }
+}
+
+/* صوت Gemini مضمون: يا جيميني يا متصفح، مش سكوت */
+function geminiSpeech(clean, my, aid){
+  var settled=false, guard=null;
+  function clearGuard(){ if(guard){ clearTimeout(guard); guard=null; } }
+  function toBrowser(reason){
+    if(settled) return;
+    settled=true;
+    clearGuard();
+    attempt++;                 // نلغي أي صوت Gemini لسه جاي
+    stopAudio();
+    diag('صوت المتصفح', reason);
+    browserSpeak(clean, my);
   }
-  browserSpeak(clean, my);
+  /* الضمان: لو مفيش صوت مسموع خلال 2.5 ثانية، ننطق بصوت المتصفح */
+  guard=setTimeout(function(){ toBrowser('Gemini: مفيش صوت في 2.5 ث'); }, 2500);
+  speakRealistic(clean, my, aid, function(){
+    if(settled) return;
+    settled=true;
+    clearGuard();
+    diag('صوت Gemini','');
+  }).then(function(){
+    if(aid!==attempt || my!==token) return;
+    afterSpeak(my);
+  }, function(e){
+    if(settled){                        /* بدأ الصوت وبعدين وقع: نكمل الحلقة */
+      if(aid===attempt && my===token) afterSpeak(my);
+      return;
+    }
+    toBrowser((e && (e.detail || e.message)) || 'خطأ');
+  });
 }
 
 function afterSpeak(my){
@@ -610,6 +682,7 @@ function stopAll(){
 
 /* الدايرة: تبدأ المحادثة، ووقت الكلام بتقاطعه (barge-in)، ووقت السماع بتوقف */
 orb.onclick=function(){
+  primeAudio();
   if(mode==='speak'){
     stopSay();
     loop=true;
@@ -626,9 +699,10 @@ orb.onclick=function(){
   startListen();
 };
 
-stopBtn.onclick=stopAll;
+stopBtn.onclick=function(){ primeAudio(); stopAll(); };
 
-document.getElementById('send').onclick=function(){ if(inp.value.trim()) ask(inp.value.trim()); };
+document.getElementById('send').onclick=function(){
+  primeAudio(); if(inp.value.trim()) ask(inp.value.trim()); };
 inp.addEventListener('keydown',function(e){
   if(e.key==='Enter' && !e.shiftKey){
     e.preventDefault();
@@ -637,6 +711,7 @@ inp.addEventListener('keydown',function(e){
 });
 
 document.getElementById('spk').onclick=function(){
+  primeAudio();
   voiceOn=!voiceOn;
   localStorage.setItem(V, voiceOn?'1':'0');
   this.textContent=voiceOn?'🔊':'🔇';
@@ -653,6 +728,7 @@ function openSheet(){
   document.getElementById('key').value=key;
   document.getElementById('mdl').value=model;
   document.getElementById('eng').value=engine;
+  var dg=document.getElementById('diag'); if(dg) dg.textContent='آخر رد: '+lastDiag;
   document.getElementById('sheet').classList.add('on');
 }
 document.getElementById('cfg').onclick=openSheet;
