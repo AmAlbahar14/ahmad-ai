@@ -3,12 +3,11 @@
    أي نشر جديد بيغيّر CACHE فيتحدث الكاش، والصفحة نفسها بتتجاب من الشبكة الأول.
    version.txt مستثنى من الكاش عشان التطبيق يعرف إن فيه نسخة جديدة. */
 
-var CACHE = 'ahmad-ai-v29';
+var CACHE = 'ahmad-ai-v30';
 var ASSETS = [
   './',
   './app.html',
   './manifest.webmanifest',
-  './icon-192.png',
   './icon.svg',
 ];
 
