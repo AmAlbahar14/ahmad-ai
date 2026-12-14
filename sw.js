@@ -9,14 +9,15 @@ var ASSETS = [
   './app.html',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png'
+  './icon.svg'
 ];
 
 self.addEventListener('install', function(e){
   e.waitUntil(
-    caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); })
-      .then(function(){ return self.skipWaiting(); })
+    caches.open(CACHE).then(function(c){
+      /* كل ملف لوحده: لو واحد ناقص، الباقي يتخزن والتطبيق يفضل شغال */
+      return Promise.all(ASSETS.map(function(u){ return c.add(u).catch(function(){}); }));
+    }).then(function(){ return self.skipWaiting(); })
   );
 });
 
