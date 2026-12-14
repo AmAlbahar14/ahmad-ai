@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#120203">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,17 +29,17 @@ font-weight:600 700;font-style:normal;font-display:swap;
 unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 :root{
---bg:#070a13;
---surface:#111a2e;
---surface-2:#16203a;
+--bg:#0a0102;
+--surface:#150405;
+--surface-2:#20080a;
 --line:rgba(255,255,255,.075);
 --line-strong:rgba(255,255,255,.14);
---ink:#eaeffb;
---muted:#95a4c4;
---dim:#6d7d9c;
---accent:#e0243f;
---accent-2:#ff5f6d;
---accent-deep:#a30f26;
+--ink:#f4eef0;
+--muted:#b7abae;
+--dim:#8a7a7e;
+--accent:#e2242a;
+--accent-2:#f5333a;
+--accent-deep:#b21617;
 --ok:#2fd39a;
 --danger:#f2a33c;
 }
@@ -236,7 +236,7 @@ background:rgba(6,9,17,.82);color:#fff;font-size:12px;line-height:1;padding:0;
 display:flex;align-items:center;justify-content:center}
 .msg .shots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .msg .shots img{width:104px;height:104px;object-fit:cover;border-radius:12px;
-border:1px solid rgba(255,255,255,.22);display:block;background:#0b1020}
+border:1px solid rgba(255,255,255,.22);display:block;background:#120203}
 .stage{display:flex;flex-direction:column;align-items:center;width:100%}
 main:not(:has(.msg:not(.notice))){position:relative}
 main:not(:has(.msg:not(.notice))) .stage{flex:1;justify-content:center}
@@ -270,7 +270,7 @@ animation:spin 7s linear infinite}
 #orb{position:relative;z-index:2;width:158px;height:158px;border-radius:50%;border:1px solid rgba(255,95,109,.45);
 background:radial-gradient(circle at 50% 30%,#22111a 0%,#140a10 60%,#0b0709 100%);
 font-size:56px;box-shadow:0 0 0 10px rgba(224,36,63,.08),0 0 34px rgba(224,36,63,.35),inset 0 1px 0 rgba(255,255,255,.08)}
-.wave{width:26%;height:74px;background:linear-gradient(180deg,#ff9aa4,#e0243f 55%,#7d1626);
+.wave{width:26%;height:74px;background:linear-gradient(180deg,#ff9aa4,#e0243f 55%,#6c0200);
 opacity:.8;filter:drop-shadow(0 0 6px rgba(224,36,63,.5));
 -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 8px),radial-gradient(ellipse 70% 100% at 50% 50%,#000 35%,transparent 78%);
 -webkit-mask-composite:source-in;mask-composite:intersect;mask-image:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 8px)}
@@ -349,7 +349,7 @@ pointer-events:none;z-index:0}
 background:radial-gradient(ellipse at 50% 0%,rgba(224,36,63,.42),rgba(224,36,63,.06) 55%,transparent 72%);
 filter:blur(3px);z-index:0}
 .wave{height:82px;
-background:linear-gradient(180deg,#ffd0d6 0%,#ff5f6d 28%,#e0243f 62%,#7d1626 100%);
+background:linear-gradient(180deg,#ffd0d6 0%,#ff5f6d 28%,#e0243f 62%,#6c0200 100%);
 -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px),radial-gradient(ellipse 74% 100% at 50% 50%,#000 28%,transparent 76%);
 -webkit-mask-composite:source-in;mask-composite:intersect;
 filter:drop-shadow(0 0 5px rgba(224,36,63,.65)) drop-shadow(0 0 14px rgba(224,36,63,.35));
@@ -495,7 +495,7 @@ border:1px solid rgba(224,36,63,.4);background:rgba(224,36,63,.12);color:#ffd9dd
 <svg viewBox="0 0 390 140" preserveAspectRatio="none" width="100%" height="140">
 <defs>
 <linearGradient id="ribg" x1="0" y1="0" x2="1" y2="0">
-<stop offset="0%" stop-color="#7d1626" stop-opacity="0"/>
+<stop offset="0%" stop-color="#6c0200" stop-opacity="0"/>
 <stop offset="42%" stop-color="#e0243f" stop-opacity=".95"/>
 <stop offset="100%" stop-color="#ff5f6d" stop-opacity=".95"/>
 </linearGradient>
@@ -535,7 +535,7 @@ border:1px solid rgba(224,36,63,.4);background:rgba(224,36,63,.12);color:#ffd9dd
 <div>اضغط على الميكروفون</div>
 <div>للبدء في المحادثة</div>
 <svg class="h2-brush" viewBox="0 0 120 14" width="116" height="13" aria-hidden="true">
-<defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1626" stop-opacity="0"/><stop offset=".3" stop-color="#e0243f"/><stop offset=".72" stop-color="#ff5f6d"/><stop offset="1" stop-color="#ffb3ba" stop-opacity=".85"/></linearGradient></defs>
+<defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c0200" stop-opacity="0"/><stop offset=".3" stop-color="#e0243f"/><stop offset=".72" stop-color="#ff5f6d"/><stop offset="1" stop-color="#ffb3ba" stop-opacity=".85"/></linearGradient></defs>
 <path d="M3 9.9 C26 4.4 60 2.7 92 4.9 C102 5.6 110 6.2 117 5.9 C110 7.5 101 8.6 92 8.9 C60 10.4 27 12.1 3 9.9 Z" fill="url(#bg2)"/>
 <path d="M16 8.9 C42 5.6 74 4.7 106 6.1" stroke="url(#bg2)" stroke-width="1" fill="none" opacity=".65" stroke-linecap="round"/>
 </svg>
@@ -549,7 +549,7 @@ border:1px solid rgba(224,36,63,.4);background:rgba(224,36,63,.12);color:#ffd9dd
 <div class="h2-sp3"></div>
 <div class="h2-swoosh" aria-hidden="true">
 <svg viewBox="0 0 390 40" preserveAspectRatio="none">
-<defs><linearGradient id="swg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1626" stop-opacity=".1"/><stop offset=".5" stop-color="#e0243f" stop-opacity=".75"/><stop offset="1" stop-color="#7d1626" stop-opacity=".1"/></linearGradient>
+<defs><linearGradient id="swg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c0200" stop-opacity=".1"/><stop offset=".5" stop-color="#e0243f" stop-opacity=".75"/><stop offset="1" stop-color="#6c0200" stop-opacity=".1"/></linearGradient>
 <filter id="swb" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="4"/></filter></defs>
 <path d="M0 30 C90 6 150 34 240 22 C300 14 350 18 390 26" fill="none" stroke="url(#swg)" stroke-width="2.6" filter="url(#swb)"/>
 <path d="M0 30 C90 6 150 34 240 22 C300 14 350 18 390 26" fill="none" stroke="url(#swg)" stroke-width="1.3"/>
@@ -882,7 +882,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='57';          // لازم يطابق version.txt في الموقع
+var BUILD='58';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -2397,4 +2397,4 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') hide(); })
 })();
 </script>
 </body>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </html>
+  </html>
