@@ -205,7 +205,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='63';          // لازم يطابق version.txt في الموقع
+var BUILD='64';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -1409,7 +1409,7 @@ function trLang(){ return localStorage.getItem(TR_KEY)||'English'; }
 var MODE_LINE={
 info:'\n\nوضع السؤال دلوقتي: معلومات ومعرفة. اشرح بعمق وترتيب: الفكرة، بعدين التفاصيل المهمة، بعدين مثال. اذكر اسم المصدر لو المعلومة معروفة من مرجع، وممنوع أي كلام اجتماعي أو تحيات — إجابة مباشرة بس.',
 idea:'\n\nوضع السؤال دلوقتي: أفكار وإبداع. اقترح ٣ أفكار مختلفة على الأقل، كل واحدة في سطر، وكل واحدة فيها زاوية مختلفة. خليك متحمس ومباشر، من غير محاضرات ولا نصائح عامة.',
-trans:'\n\nوضع السؤال دلوقتي: ترجمة فورية. اترجم النص اللي هيجيبه المستخدم للغة الهدف، واكتب الترجمة لوحدها في أول الرد من غير أي شرح أو تعليق. بعد الترجمة، سطر واحد بس لو فيه ملاحظة مهمة على معنى أو مصطلح. لو النص أصلاً باللغة الهدف، اترجمه للعربي.',
+trans:'\n\nوضع الترجمة: المستخدم بيكتب نص عايز يترجمه. اترجمه للغة الهدف واكتب الترجمة لوحدها في أول الرد. ممنوع أي كلام اجتماعي أو تحيات أو هزار أو سؤال عن اللي عايزه، وممنوع ترد كأنك بتتكلم معاه. جملة قصيرة زي "ازيك عامل ازاي" اعتبرها نص للترجمة ومتجاوبش عليها. أي قواعد هزار أو دردشة فوق ملغية في الوضع ده. بعد الترجمة سطر واحد بس لو فيه ملاحظة مهمة على معنى أو مصطلح. لو النص أصلاً باللغة الهدف اترجمه للعربي.',
 chat:'\n\nوضع السؤال دلوقتي: محادثة عامة. كلام ودود وقصير زي صاحب بيكلم صاحبه، جملتين أو تلاتة، من غير تفاصيل زيادة.'
 };
 var MODE_UI={
@@ -1517,13 +1517,16 @@ return '<div class="card"><b>'+esc(String(f.t).slice(0,80))+'</b><p>'+esc(String
 window.delFav=function(i){ var a=loadFavs(); a.splice(i,1); saveFavs(a); renderFavs(); };
 window.speakFav=function(i){ var a=loadFavs(); if(a[i]) speakReply(a[i].t, ++token); };
 var CONV_KEY='ahmad_convs';
-function convKindRaw(c){ if(c&&/ترجم|translat/i.test(String(c.title||''))) return 'tr'; var ms=(c&&c.msgs)||[]; var latin=0, arabicAi=0;
- for(var i=0;i<ms.length;i++){ var t=String(ms[i].text||''); var cl=String(ms[i].cls||'');
+function convKindRaw(c){ if(c&&/ترجم|translat/i.test(String(c.title||''))) return 'tr';
+ var ms=(c&&c.msgs)||[]; var uL=0,uA=0,aL=0,aA=0;
+ for(var k=0;k<ms.length;k++){ var t=String(ms[k].text||''); var cl=String(ms[k].cls||'');
   if(/ترجمة|↔|→|translat/i.test(t)||/\btr\b|tr-/.test(cl)) return 'tr';
   var tt=t.replace(/https?:\/\/\S+/g,'');
   var L=(tt.match(/[A-Za-z]/g)||[]).length, A=(tt.match(/[\u0600-\u06FF]/g)||[]).length;
-  if(cl==='me'||cl==='user'||cl==='msg user'){ if(L>=12 && L>A) latin++; } else if(A>0) arabicAi++; }
- if(latin>0 && arabicAi>0) return 'tr'; return 'ai'; }
+  if(cl==='me'||cl==='user'||cl==='msg user'){ uL+=L; uA+=A; } else { aL+=L; aA+=A; } }
+ if(uL>=12&&uL>uA&&aA>0) return 'tr';
+ if(uA>=12&&uA>uL&&aL>=12&&aL>aA) return 'tr';
+ return 'ai'; }
 function convKindOf(c){ if(c&&(c.kind==='tr'||c.kind==='ai')) return c.kind; return convKindRaw(c); }
 function loadConvs(){ try{ var a=JSON.parse(localStorage.getItem(CONV_KEY)||'[]'); if(!Array.isArray(a)) return []; var ch=false; a.forEach(function(c){ if(c&&!c.kt){ c.kind=convKindRaw(c); c.kt=1; ch=true; } }); if(ch){ try{ localStorage.setItem(CONV_KEY,JSON.stringify(a)); }catch(e){} } return a; }catch(e){ return []; } }
 function saveConvs(a){ try{ localStorage.setItem(CONV_KEY, JSON.stringify(a.slice(0,40))); }catch(e){} }
@@ -1536,7 +1539,7 @@ return {cls:n.className.replace('msg ',''), text:cl.textContent};
 });
 if(!ms.length) return null;
 var title=(ms[0]&&ms[0].text||'محادثة').slice(0,50);
-return {id:'c'+Date.now(), title:title, at:Date.now(), kind:((typeof chatMode!=='undefined'&&chatMode==='trans')?'tr':'ai'), msgs:ms};
+return {id:'c'+Date.now(), title:title, at:Date.now(), kind:(window.__curKind||((typeof chatMode!=='undefined'&&chatMode==='trans')?'tr':'ai')), msgs:ms};
 }
 function newChat(){
 try{ flushConv(); }catch(e){}
@@ -1559,6 +1562,7 @@ window.openConv=function(i){
 var a=loadConvs(); var c=a[i]; if(!c) return;
 newChat();
 curConvId=c.id;
+window.__curKind=(c.kind==='tr')?'tr':'ai';
 if(c.kind&&typeof chatMode!=='undefined'){ chatMode=(c.kind==='tr')?'trans':'chat'; try{ setTile(chatMode); }catch(e){} }
 chat.innerHTML=''; hist=[];
 c.msgs.forEach(function(m){ TARGET=chat; add(m.text, m.cls||'ai', null); });
