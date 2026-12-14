@@ -205,7 +205,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='66';          // لازم يطابق version.txt في الموقع
+var BUILD='67';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -1540,7 +1540,7 @@ return {cls:n.className.replace('msg ',''), text:cl.textContent};
 });
 if(!ms.length) return null;
 var ok=ms.some(function(m){ return !/\berr\b/.test(String(m.cls||'')); }); if(!ok) return null;
-var title=(ms[0]&&ms[0].text||'محادثة').slice(0,50);
+var first=null; for(var q=0;q<ms.length;q++){ if(!/\berr\b/.test(String(ms[q].cls||'')) && String(ms[q].text||'').trim()){ first=ms[q]; break; } } var title=((first&&first.text)||'محادثة').slice(0,50);
 return {id:'c'+Date.now(), title:title, at:Date.now(), kt:1, kind:(window.__curKind||((typeof chatMode!=='undefined'&&chatMode==='trans')?'tr':'ai')), msgs:ms};
 }
 function newChat(){
