@@ -46,7 +46,7 @@
   --danger:#f2a33c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;height:100dvh;overflow:hidden}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;overscroll-behavior-y:none}
 body{
   background:
     radial-gradient(120% 55% at 50% -12%, rgba(255,51,68,.15), transparent 62%),
@@ -60,6 +60,8 @@ body{
   display:flex;flex-direction:column;height:100dvh;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overscroll-behavior:none;
+  overscroll-behavior-y:none;
+  position:relative;
 }
 header{
   display:flex;align-items:center;gap:9px;padding:11px 14px;
@@ -257,7 +259,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 20px 10px 18px;bord
   border:1px solid var(--line);background:rgba(28,20,26,.7);color:#ffdfe3;font-size:9.5px;font-weight:700}
 .hbtn i{font-style:normal;font-size:15px;line-height:1}
 .hbtn:active{transform:scale(.96)}
-.screen{display:none;flex:1 1 auto;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
+.screen{display:none;flex:1 1 auto;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:0 12px 6px}
 .screen.on{display:flex}
 #s-home{gap:10px;padding-top:12px}
 .hero{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 4px}
@@ -401,6 +403,7 @@ header .sub{font-size:12.5px;color:#b9a6ab;margin-top:2px;letter-spacing:.2px}
     radial-gradient(115% 46% at 50% 33%,rgba(224,36,63,.20),transparent 62%),
     radial-gradient(85% 30% at 50% 104%,rgba(224,36,63,.16),transparent 72%)}
 #s-home.on{display:flex}
+#s-home,#app,header,.hero2,.h2-bar,.pill{touch-action:manipulation}
 body:not(.onhome) header{display:none}
 body.onhome header{display:flex}
 #s-home:before{display:none}
@@ -920,7 +923,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='51';          // لازم يطابق version.txt في الموقع
+var BUILD='52';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -2513,6 +2516,29 @@ if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط
     b.onclick=function(){ go('s-home'); };
   });
   if(typeof paintIcons==='function') paintIcons();
+})();
+</script>
+<script>
+/* منع سحب الصفحة للتحديث: أي لمحسة لتحت في مكان مش بيتسكرول تتلغي */
+(function(){
+  var lastY=0;
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length===1) lastY=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(e.touches.length!==1) return;
+    var el=e.target, sc=null;
+    while(el && el!==document.documentElement){
+      var st=null;
+      try{ st=getComputedStyle(el); }catch(err){ st=null; }
+      if(st && (st.overflowY==='auto'||st.overflowY==='scroll') && el.scrollHeight>el.clientHeight+1){ sc=el; break; }
+      el=el.parentElement;
+    }
+    if(!sc){ e.preventDefault(); return; }
+    var dy=e.touches[0].clientY-lastY;
+    if(sc.scrollTop<=0 && dy>0){ e.preventDefault(); }
+    else if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-1 && dy<0){ e.preventDefault(); }
+  },{passive:false});
 })();
 </script>
 </body>
