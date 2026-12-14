@@ -303,7 +303,7 @@ main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:
 var K='ahmad_key', M='ahmad_model', V='ahmad_voice';
 var CHAT_KEY='ahmad_chat', HIST_KEY='ahmad_hist';
 var key=localStorage.getItem(K)||'';
-var model=localStorage.getItem(M)||'gemini-3.8-flash';
+var model=localStorage.getItem(M)||'gemini-3.5-flash-lite';
 var voiceOn=localStorage.getItem(V)!=='0';
 var MODEL_LABEL={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen'};
 var FALLBACK_MODEL='gemini-3.5-flash-lite';
@@ -318,6 +318,44 @@ var SYSTEM_ACC='\n\nقواعد الدقة والعمق في كل إجابة:\n'+
 
 /* الموديل الأقوى المتاح على الباقة المجانية */
 var STRONG_MODEL='gemini-3.8-flash';
+var SAFE_MODEL='gemini-3.5-flash-lite';
+
+/* الموديلات اللي المفتاح بتاعه بيقدر يستخدمها فعلاً — بنسأل جوجل مرة كل يوم */
+var MODELS_KEY='ahmad_models';
+var modelIds=[];
+try{
+  var mc=JSON.parse(localStorage.getItem(MODELS_KEY)||'{}');
+  if(mc && mc.ids && mc.ts && (Date.now()-mc.ts)<86400000) modelIds=mc.ids;
+}catch(e){}
+function saveModelIds(ids){
+  modelIds=ids;
+  try{ localStorage.setItem(MODELS_KEY, JSON.stringify({ts:Date.now(), ids:ids})); }catch(e){}
+}
+function fetchModelIds(){
+  if(!key) return Promise.resolve(modelIds);
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
+               {headers:{'x-goog-api-key':key},cache:'no-store'})
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      var d=null;
+      try{ d=JSON.parse(t); }catch(e){}
+      if(!d || !d.models) return modelIds;
+      var ids=d.models.filter(function(m){
+        var n=String(m.name||'').replace('models/','');
+        var meth=m.supportedGenerationMethods;
+        if(meth && meth.length && meth.indexOf('generateContent')<0) return false;
+        return !/-tts|-image|-embedding|live|transcribe|robotics|decision/i.test(n);
+      }).map(function(m){ return String(m.name).replace('models/',''); });
+      if(ids.length) saveModelIds(ids);
+      return ids;
+    }).catch(function(){ return modelIds; });
+}
+function hasModel(id){ return !modelIds.length || modelIds.indexOf(id)>=0; }
+function pickModel(want){
+  var order=[want, model, STRONG_MODEL, SAFE_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'];
+  for(var i=0;i<order.length;i++){ if(order[i] && hasModel(order[i])) return order[i]; }
+  return want || model;
+}
 
 /* قواعد إضافية للأسئلة الطبية */
 var SYSTEM_MED='\n\nقواعد إلزامية للأسئلة الطبية:\n'+
@@ -476,7 +514,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='36';          // لازم يطابق version.txt في الموقع
+var BUILD='37';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -969,14 +1007,14 @@ function startListen(){
 /* ============================================================
    7) نداء Gemini: إعادة محاولة واحدة على 503/429 ثم موديل بديل
    ============================================================ */
-function buildBody(t, parts, dom){
+function buildBody(t, parts, dom, cap){
   var deep=(dom==='med' || dom==='study');
   return JSON.stringify({
     systemInstruction:{parts:[{text:systemFor(dom)}]},
     contents:hist.concat([{role:'user',parts:(parts && parts.length) ? parts : [{text:t}]}]),
     generationConfig:{
       temperature: dom==='med' ? 0.3 : (dom==='study' ? 0.45 : 0.9),
-      maxOutputTokens: deep ? 3072 : 2048
+      maxOutputTokens: cap || (deep ? 4096 : 2048)
     }
   });
 }
@@ -989,16 +1027,36 @@ function snakeParts(parts){
   });
 }
 
-function callModel(mdl, text, signal, parts, dom){
-  var url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
+var QKEY=(localStorage.getItem('ahmad_keymode')==='q');
+var userStop=false;
+function setQKey(v){ QKEY=!!v; try{ localStorage.setItem('ahmad_keymode', v?'q':'h'); }catch(e){} }
+function callModel(mdl, text, signal, parts, dom, cap, viaQuery){
+  var base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
+  var url=viaQuery ? (base+'?key='+encodeURIComponent(key)) : base;
+  var headers=viaQuery ? {'Content-Type':'application/json'}
+                       : {'Content-Type':'application/json','x-goog-api-key':key};
   return fetch(url,{
     method:'POST',
-    headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:buildBody(text, parts, dom),
+    headers:headers,
+    body:buildBody(text, parts, dom, cap),
     signal:signal
   }).then(function(r){
     return r.text().then(function(t){ return {status:r.status, body:t}; });
   });
+}
+
+function failCode(o, e){
+  if(e){
+    if(isAbort(e)) return 'TO';
+    if(navigator.onLine===false) return 'NET-OFF';
+    return 'NET';
+  }
+  if(!o) return 'NET';
+  if(o.status===401 || o.status===403) return 'KEY';
+  if(o.status===404) return 'MODEL';
+  if(o.status===429) return 'LIMIT';
+  if(o.status>=500) return 'SRV';
+  return 'HTTP-'+o.status;
 }
 
 function isBusy(o){
@@ -1011,24 +1069,80 @@ function isBusy(o){
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
 /* بيرجع {o: الرد, mdl: الموديل اللي ردّ, fallback: true/false} */
-function requestGemini(mdl, text, parts, dom){
+function modelProblem(o){
+  if(!o) return true;
+  if(o.status===404) return true;
+  if(o.status===400){
+    var b=String(o.body||'').toLowerCase();
+    if(b.indexOf('inline')>=0) return false;      /* مشكلة صور: بنجربها لوحدها */
+    return b.indexOf('model')>=0;
+  }
+  return false;
+}
+function isAbort(e){ return !!(e && (e.name==='AbortError' || e.code===20)); }
+function netOnce(fn){
+  return fn().catch(function(e){
+    if(isAbort(e)) throw e;
+    return wait(600).then(fn);                    /* لقطة نت: محاولة تانية سريعة */
+  });
+}
+function requestGemini(mdl, text, parts, dom, cap0){
   var ctrl=new AbortController();
   curCtrl=ctrl;
-  var tm=setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 45000);
+  var timedOut=false;
+  var tm=setTimeout(function(){ timedOut=true; try{ ctrl.abort(); }catch(e){} }, 20000);
   function cleanup(){ clearTimeout(tm); if(curCtrl===ctrl) curCtrl=null; }
-  return callModel(mdl, text, ctrl.signal, parts, dom).then(function(o){
-    if(!isBusy(o)) return {o:o, mdl:mdl, fallback:false};
-    /* محاولة تانية بعد لحظة */
-    return wait(800).then(function(){ return callModel(mdl, text, ctrl.signal, parts, dom); })
-    .then(function(o2){
-      if(!isBusy(o2)) return {o:o2, mdl:mdl, fallback:false};
-      if(mdl===FALLBACK_MODEL) return {o:o2, mdl:mdl, fallback:false};
-      /* الموديل الأساسي مشغول: نروح للموديل البديل ونقول له */
-      return callModel(FALLBACK_MODEL, text, ctrl.signal, parts, dom)
-        .then(function(o3){ return {o:o3, mdl:FALLBACK_MODEL, fallback:true}; });
+  function call(m, cap){
+    function hdr(){ return callModel(m, text, ctrl.signal, parts, dom, cap, false); }
+    function qry(){ return callModel(m, text, ctrl.signal, parts, dom, cap, true); }
+    function tryMode(first){
+      return netOnce(first).catch(function(e){
+        if(isAbort(e)) throw e;
+        /* المتصفح رفض الهيدر المخصص؟ نجرب المفتاح في اللينك من غير أي هيدر زيادة */
+        return netOnce(first===hdr ? qry : hdr).then(function(o){
+          if(o && o.status===200 && first===hdr) setQKey(true);
+          return o;
+        });
+      });
+    }
+    return tryMode(QKEY ? qry : hdr);
+  }
+  var chain=[mdl];
+  [model, STRONG_MODEL, SAFE_MODEL, 'gemini-2.5-flash'].forEach(function(m){
+    if(m && chain.indexOf(m)<0 && hasModel(m)) chain.push(m);
+  });
+  function step(i, cap){
+    if(i>=chain.length) return {o:null, mdl:chain[chain.length-1], fallback:true, err:lastErr};
+    var m=chain[i];
+    return call(m,cap).then(function(o){
+      if(o && o.status===200) return {o:o, mdl:m, fallback:(i>0)};
+      if(isBusy(o)){
+        return wait(800).then(function(){ return call(m,cap); }).then(function(o2){
+          if(o2 && o2.status===200) return {o:o2, mdl:m, fallback:(i>0)};
+          return step(i+1, cap);
+        });
+      }
+      if(modelProblem(o)) return step(i+1, cap);
+      return {o:o, mdl:m, fallback:(i>0)};
+    }, function(e){
+      if(isAbort(e)){
+        if(timedOut && i===0 && !userStop){
+          /* انتهت المهلة: محاولة تانية واحدة بنفس الموديل */
+          timedOut=false;
+          tm=setTimeout(function(){ timedOut=true; try{ ctrl.abort(); }catch(e){} }, 20000);
+          return call(m,cap).then(function(o2){
+            if(o2 && o2.status===200) return {o:o2, mdl:m, fallback:false};
+            return step(i+1, cap);
+          }, function(){ return step(i+1, cap); });
+        }
+        throw e;
+      }
+      lastErr=e;                                   /* فشل شبكة على الموديل ده */
+      return step(i+1, cap);
     });
-  }).then(function(r){ cleanup(); return r; },
-          function(e){ cleanup(); throw e; });
+  }
+  var lastErr=null;
+  return step(0,cap0||0).then(function(r){ cleanup(); return r; }, function(e){ cleanup(); throw e; });
 }
 
 function ask(text, parts, thumbs){
@@ -1042,13 +1156,24 @@ function ask(text, parts, thumbs){
     return;
   }
   stopSay();
+  userStop=false;
   var my=++token;
   var dom=detectDomain(text);
-  var useModel=(dom && model!==STRONG_MODEL) ? STRONG_MODEL : model;
+  var useModel=pickModel(dom ? STRONG_MODEL : model);
   add(text,'me',thumbs);
   inp.value='';
   setMode('think');
   REF_BLOCK='';
+  function finish(out, r, refs){
+    if(my!==token) return;
+    var bubble=add(out,'ai');
+    showSources(bubble, out, refs);
+    hist.push({role:'user',parts:(parts && parts.length) ? parts : [{text:text}]},{role:'model',parts:[{text:out}]});
+    if(hist.length>20) hist=hist.slice(-20);
+    saveChat();
+    if(dom && r.mdl!==model) add('السؤال '+(dom==='med'?'الطبي':'الدراسي')+' ده اتجاوب بموديل '+(MODEL_LABEL[r.mdl]||r.mdl)+' عشان يبقى أدق.','tag');
+    speakReply(out, my);
+  }
   var refP=needRefs(text,dom,parts) ? refSearch(text) : Promise.resolve([]);
   refP.then(function(refs){
     if(my!==token) return null;
@@ -1065,10 +1190,20 @@ function ask(text, parts, thumbs){
     if(my!==token) return;                       /* اتلغى أو اتستبدل */
     var o=r.o;
     if(!o || o.status!==200){
+      var code=failCode(o, r.err);
+      diag('فشل ('+code+')', o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,200)) : String((r.err&&(r.err.message||r.err))||'مفيش رد').slice(0,200));
       if(parts && parts.length && o && (o.status===400 || o.status===404)){
         add('الموديل اللي مختاره مش قادر يقرا الصور. غيّر الموديل من الترس وجرب تاني.','err');
+      }else if(code==='KEY'){
+        add('المفتاح مرفوض (كود KEY). افتح الترس وحط مفتاح Gemini تاني.','err');
+      }else if(code==='LIMIT'){
+        add('الطلبات كتير على المفتاح المجاني دلوقتي (كود LIMIT). استنى دقيقة وجرب تاني 🙏','err');
+      }else if(code==='TO'){
+        add('الطلب خد وقت طويل ومجاش رد (كود TO). جرب تاني، ولو تكرر جرب تسأل أقصر.','err');
+      }else if(code==='NET' || code==='NET-OFF'){
+        add('مش قادر أوصل للسيرفر دلوقتي (كود '+code+'). اتأكد من النت وجرب تاني 🙏','err');
       }else{
-        add('خطأ '+(o?o.status:'?')+': '+String(o&&o.body||'').slice(0,300),'err');
+        add('حصلت مشكلة في الرد (كود '+code+'). جرب تبعته تاني، ولو كررت نفس المشكلة قولي الكود.','err');
       }
       loop=false; setMode('idle'); return;
     }
@@ -1080,21 +1215,27 @@ function ask(text, parts, thumbs){
         .map(function(p){ return p.text; }).join('');
     }catch(e){}
     if(!out.trim()){
-      add('مفيش كلام في الرد: '+String(o.body||'').slice(0,400),'err');
-      loop=false; setMode('idle'); return;
+      /* موديل تفكير ممكن ياكل ميزانية الرد: محاولة تانية بميزانية أكبر */
+      diag('رد فاضي', String(o.body||'').slice(0,160));
+      requestGemini(r.mdl, text, parts, dom, 8192).then(function(r2){
+        if(my!==token) return;
+        var out2='';
+        try{
+          out2=r2.o.candidates[0].content.parts.filter(function(p){ return p.text && !p.thought; })
+            .map(function(p){ return p.text; }).join('');
+        }catch(e){}
+        if(out2.trim()){ finish(out2, r2, refs); }
+        else { add('الرد طلع فاضي المرة دي. جرب تسأل بصيغة أقصر شوية 🙏','err'); loop=false; setMode('idle'); }
+      }, function(){ add('الرد طلع فاضي المرة دي. جرب تاني 🙏','err'); loop=false; setMode('idle'); });
+      return;
     }
-    var bubble=add(out,'ai');
-    showSources(bubble, out, refs);
-    hist.push({role:'user',parts:(parts && parts.length) ? parts : [{text:text}]},{role:'model',parts:[{text:out}]});
-    if(hist.length>20) hist=hist.slice(-20);
-    saveChat();
-    if(r.fallback) add('الموديل الأساسي كان مشغول، فردّ عليك '+(MODEL_LABEL[r.mdl]||r.mdl)+'.','tag');
-    if(dom && r.mdl!==model) add('السؤال '+(dom==='med'?'الطبي':'الدراسي')+' ده اتجاوب بموديل '+(MODEL_LABEL[r.mdl]||r.mdl)+' عشان يبقى أدق.','tag');
-    speakReply(out, my);
+    finish(out, r, refs);
   }).catch(function(e){
     if(my!==token) return;
-    if(e && (e.name==='AbortError' || e.code===20)) return;   /* إلغاء مقصود */
-    add('مشكلة: '+((e && e.message)||'خطأ في الشبكة'),'err');
+    if(isAbort(e) && userStop) return;            /* إلغاء مقصود منه */
+    var code=failCode(null,e);
+    diag('فشل ('+code+')', String((e && e.message)||e).slice(0,200));
+    add('مش قادر أوصل للسيرفر دلوقتي (كود '+code+'). اتأكد من النت وجرب تاني 🙏','err');
     loop=false; setMode('idle');
   });
 }
@@ -1104,6 +1245,7 @@ function ask(text, parts, thumbs){
    ============================================================ */
 function stopAll(){
   token++;                 /* يلغي أي رد أو كلام جاي */
+  userStop=true;
   loop=false;
   if(curCtrl){ try{ curCtrl.abort(); }catch(e){} curCtrl=null; }
   stopRec();
@@ -1516,7 +1658,8 @@ setMode('idle');
 restoreChat();                  /* المحادثة القديمة ترجع زي ما هي */
 document.getElementById('eng').value=engine;
 checkUpdate();                  /* نشوف لو فيه نسخة أحدث */
-if(key && engine!=='browser') findTtsModel();   // نجهز موديل الصوت الواقعي في الخلفية
+if(key && engine!=='browser') findTtsModel();
+if(key) fetchModelIds();           // نعرف المفتاح بيقدر على أنهي موديلات   // نجهز موديل الصوت الواقعي في الخلفية
 if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err notice');
 </script>
 </body>
