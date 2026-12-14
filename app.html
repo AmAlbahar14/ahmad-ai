@@ -46,7 +46,7 @@
   --danger:#f2a33c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden}
 body{
   background:
     radial-gradient(120% 55% at 50% -12%, rgba(255,51,68,.15), transparent 62%),
@@ -57,7 +57,7 @@ body{
   font-family:'Ahmad Sans',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
   font-size:15px;line-height:1.5;
   -webkit-font-smoothing:antialiased;
-  display:flex;flex-direction:column;height:100dvh;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overscroll-behavior:none;
 }
@@ -242,7 +242,7 @@ main:not(:has(.msg:not(.notice))) .stage{flex:1;justify-content:center}
 main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:14px;bottom:10px;margin:0}
 
 /* ===== الواجهة الجديدة ===== */
-#app{display:flex;flex-direction:column;height:100dvh;height:100vh;position:relative;max-width:520px;margin:0 auto;width:100%}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden;position:relative;max-width:520px;margin:0 auto;width:100%}
 header{display:flex;align-items:center;gap:10px;padding:12px 20px 10px 18px;border-bottom:1px solid var(--line);
   background:linear-gradient(180deg,rgba(20,8,12,.9),rgba(8,11,20,.4))}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -257,7 +257,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 20px 10px 18px;bord
   border:1px solid var(--line);background:rgba(28,20,26,.7);color:#ffdfe3;font-size:9.5px;font-weight:700}
 .hbtn i{font-style:normal;font-size:15px;line-height:1}
 .hbtn:active{transform:scale(.96)}
-.screen{display:none;flex:1;min-height:0;flex-direction:column;overflow-y:auto;padding:0 12px 6px}
+.screen{display:none;flex:1 1 auto;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
 .screen.on{display:flex}
 #s-home{gap:10px;padding-top:12px}
 .hero{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 4px}
@@ -384,8 +384,8 @@ body.chatmode #inputbar{display:flex}
 /* ================= home v2 (reference 60905) ================= */
 header{position:relative;overflow:visible;padding:14px 18px 12px;border-bottom:0;background:transparent;direction:ltr}
 header .brand{gap:12px;position:relative;z-index:2}
-header .avatar{width:52px;height:52px;box-shadow:0 0 0 2px rgba(224,36,63,.55),0 0 20px rgba(224,36,63,.45)}
-header .avatar svg{width:42px;height:42px}
+header .avatar{width:50px;height:50px;flex:0 0 auto;background:radial-gradient(circle at 50% 30%,#2a060c,#12030a 70%);box-shadow:0 0 0 1.5px rgba(224,36,63,.55),0 0 22px rgba(224,36,63,.45)}
+header .avatar svg{width:46px;height:46px;display:block}
 header h1{font-size:24px;font-weight:800;letter-spacing:.2px;margin:0;color:#fff}
 header h1 b{color:var(--accent)}
 header .sub{font-size:12.5px;color:#b9a6ab;margin-top:2px;letter-spacing:.2px}
@@ -396,7 +396,7 @@ header .sub{font-size:12.5px;color:#b9a6ab;margin-top:2px;letter-spacing:.2px}
 .gearbtn svg{width:23px;height:23px}
 .h2-ribbon{position:absolute;inset:-8px 0 auto 0;height:140px;pointer-events:none;z-index:0;opacity:.95}
 
-#s-home{display:none;flex-direction:column;padding:0;gap:0;position:relative;overflow:hidden;
+#s-home{display:none;flex-direction:column;padding:0;gap:0;position:relative;overflow:hidden;min-height:0;flex:1 1 auto;
   background:
     radial-gradient(115% 46% at 50% 33%,rgba(224,36,63,.20),transparent 62%),
     radial-gradient(85% 30% at 50% 104%,rgba(224,36,63,.16),transparent 72%)}
@@ -404,17 +404,18 @@ header .sub{font-size:12.5px;color:#b9a6ab;margin-top:2px;letter-spacing:.2px}
 body:not(.onhome) header{display:none}
 body.onhome header{display:flex}
 #s-home:before{display:none}
-.h2-sp1{flex:1.15 1 0;min-height:4px}
-.h2-sp2{flex:1 1 0;min-height:4px}
-.hero2{position:relative;flex:0 0 auto;height:234px;display:flex;align-items:center;justify-content:center}
-.h2-bloom{position:absolute;width:286px;height:286px;border-radius:50%;pointer-events:none;
+.h2-sp1{flex:1 1 0;min-height:0}
+.h2-sp2{flex:1.05 1 0;min-height:0}
+.h2-sp3{flex:.62 1 0;min-height:0}
+.hero2{position:relative;flex:0 0 auto;height:clamp(168px,27dvh,232px);display:flex;align-items:center;justify-content:center}
+.h2-bloom{position:absolute;width:clamp(210px,72vw,286px);height:clamp(210px,72vw,286px);border-radius:50%;pointer-events:none;
   background:radial-gradient(circle,rgba(224,36,63,.40),rgba(224,36,63,.09) 56%,transparent 72%);filter:blur(7px)}
 .h2-rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .h2-rings span{position:absolute;border-radius:50%}
-.h2-rings span:nth-child(1){width:198px;height:198px;border:1px solid rgba(255,95,109,.32)}
-.h2-rings span:nth-child(2){width:228px;height:228px;border:1px solid rgba(224,36,63,.15)}
-.h2-rings span:nth-child(3){width:260px;height:260px;border:1px solid rgba(224,36,63,.08)}
-#orb{position:relative;z-index:2;width:172px;height:172px;border-radius:50%;border:0;padding:0;
+.h2-rings span:nth-child(1){width:clamp(150px,50vw,198px);height:clamp(150px,50vw,198px);border:1px solid rgba(255,95,109,.32)}
+.h2-rings span:nth-child(2){width:clamp(172px,58vw,228px);height:clamp(172px,58vw,228px);border:1px solid rgba(224,36,63,.15)}
+.h2-rings span:nth-child(3){width:clamp(196px,66vw,260px);height:clamp(196px,66vw,260px);border:1px solid rgba(224,36,63,.08)}
+#orb{position:relative;z-index:2;width:clamp(128px,42vw,172px);height:clamp(128px,42vw,172px);border-radius:50%;border:0;padding:0;
   background:
     radial-gradient(circle at 50% 26%,rgba(255,255,255,.10),transparent 40%),
     radial-gradient(circle at 50% 52%,#120206 0%,#1e0409 42%,#3d0812 62%,#8c0f21 82%,#e0243f 93%,#ff7b86 98%,#ffc8cd 100%);
@@ -425,14 +426,14 @@ body.onhome header{display:flex}
 #orb:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,140,150,.55),inset 0 0 30px rgba(224,36,63,.45)}
 #orb svg{width:62px;height:62px;filter:drop-shadow(0 3px 10px rgba(0,0,0,.5))}
 #orb svg{filter:drop-shadow(0 3px 10px rgba(0,0,0,.55))}
-.h2-wave{position:absolute;top:50%;transform:translateY(-50%);width:118px;height:86px;z-index:1;pointer-events:none;filter:drop-shadow(0 0 6px rgba(224,36,63,.5))}
+.h2-wave{position:absolute;top:50%;transform:translateY(-50%);width:clamp(74px,28vw,118px);height:clamp(56px,20vw,86px);z-index:1;pointer-events:none;filter:drop-shadow(0 0 6px rgba(224,36,63,.5))}
 .h2-wave.wl{left:2px}
 .h2-wave.wr{right:2px}
-.h2-hint{margin-top:24px;text-align:center;position:relative;z-index:2}
-.h2-hint>div{font-size:16.5px;line-height:1.6;color:#f7f2f3;font-weight:500;letter-spacing:.1px}
+.h2-hint{margin-top:clamp(10px,2.4dvh,24px);text-align:center;position:relative;z-index:2}
+.h2-hint>div{font-size:clamp(14.5px,4.2vw,16.5px);line-height:1.55;color:#f7f2f3;font-weight:500;letter-spacing:.1px}
 .h2-brush{display:block;margin:9px auto 0;opacity:.92}
 
-.pill{display:flex;direction:ltr;align-items:center;gap:10px;width:76%;max-width:306px;margin:0 auto 14px;height:48px;
+.pill{display:flex;direction:ltr;align-items:center;gap:10px;width:78%;max-width:320px;margin:0 auto clamp(8px,1.4dvh,16px);height:clamp(44px,6dvh,50px);flex:0 0 auto;
   border-radius:24px;padding:0 6px;position:relative;z-index:2;
   background:linear-gradient(180deg,rgba(78,13,23,.92),rgba(26,5,10,.95));
   border:1px solid rgba(224,36,63,.45);
@@ -442,16 +443,17 @@ body.onhome header{display:flex}
 .pl-bub{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
   background:linear-gradient(160deg,#ff5f6d,#a30f26);box-shadow:0 4px 14px rgba(224,36,63,.5),inset 0 1px 0 rgba(255,255,255,.25)}
 
-.h2-swoosh{position:relative;z-index:1;height:32px;margin-top:-4px;pointer-events:none}
+.h2-swoosh{position:relative;z-index:1;height:clamp(22px,3.2dvh,32px);margin-top:-4px;pointer-events:none;flex:0 0 auto}
 .h2-swoosh svg{width:100%;height:32px;display:block}
-.h2-bar{display:flex;align-items:stretch;height:76px;margin:0 10px 10px;border-radius:22px;position:relative;z-index:2;
+.h2-bar:before{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 38%)}
+.h2-bar{display:flex;align-items:stretch;height:clamp(64px,9dvh,78px);margin:0 10px clamp(6px,1.2dvh,10px);flex:0 0 auto;border-radius:22px;position:relative;z-index:2;
   background:linear-gradient(180deg,rgba(96,16,28,.55),rgba(38,7,13,.82) 42%,rgba(11,2,5,.96));
   border:1px solid rgba(224,36,63,.34);backdrop-filter:blur(14px) saturate(1.15);
   box-shadow:0 0 30px rgba(224,36,63,.20),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -14px 26px rgba(0,0,0,.5)}
 .bb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   background:none;border:0;color:#e6d7da;font-size:11.5px;font-family:inherit;padding:0;cursor:pointer}
 .bb+.bb{border-inline-start:1px solid rgba(224,36,63,.16)}
-.bb-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
+.bb-ic{display:grid;place-items:center;width:clamp(34px,9vw,40px);height:clamp(34px,9vw,40px);border-radius:50%}
 .bb-ic svg{width:23px;height:23px}
 .bb.on{color:#ff8b96}
 .bb.on .bb-ic{background:radial-gradient(circle,rgba(224,36,63,.55),rgba(224,36,63,.04) 72%);
@@ -488,25 +490,38 @@ body.onhome header{display:flex}
         <defs>
           <linearGradient id="ribg" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#7d1626" stop-opacity="0"/>
-            <stop offset="42%" stop-color="#e0243f" stop-opacity=".8"/>
+            <stop offset="42%" stop-color="#e0243f" stop-opacity=".95"/>
             <stop offset="100%" stop-color="#ff5f6d" stop-opacity=".95"/>
           </linearGradient>
+          <linearGradient id="ribs" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#ffd2d6" stop-opacity=".8"/><stop offset=".5" stop-color="#ffd2d6" stop-opacity=".22"/><stop offset="1" stop-color="#ffd2d6" stop-opacity="0"/></linearGradient>
           <filter id="ribb" x="-20%" y="-80%" width="140%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
         </defs>
-        <path d="M390 14 C300 44 246 98 148 106 C92 111 42 98 0 78 L0 60 C46 84 100 98 152 92 C252 82 300 28 390 0 Z" fill="url(#ribg)" filter="url(#ribb)" opacity=".72"/>
+        <path d="M390 14 C300 44 246 98 148 106 C92 111 42 98 0 78 L0 60 C46 84 100 98 152 92 C252 82 300 28 390 0 Z" fill="url(#ribg)" filter="url(#ribb)" opacity=".9"/>
         <path d="M390 18 C300 48 246 102 148 110 C92 115 42 102 0 82" fill="none" stroke="url(#ribg)" stroke-width="2.8" opacity=".95"/>
-        <path d="M390 16 C300 44 246 98 148 106 C92 111 42 98 0 78" fill="none" stroke="rgba(255,205,210,.55)" stroke-width="1"/>
+        <path d="M390 16 C300 44 246 98 148 106 C92 111 42 98 0 78" fill="none" stroke="url(#ribs)" stroke-width="1.1"/>
       </svg>
     </div>
     <div class="brand">
       <div class="avatar" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="34" height="34">
-          <defs><radialGradient id="rg" cx="50%" cy="35%" r="70%">
-            <stop offset="0%" stop-color="#ffd9de"/><stop offset="55%" stop-color="#e0243f"/><stop offset="100%" stop-color="#7d1626"/>
-          </radialGradient></defs>
-          <circle cx="24" cy="24" r="21" fill="#12182a" stroke="url(#rg)" stroke-width="2.5"/>
-          <circle cx="17.5" cy="21" r="3.6" fill="#ff5f6d"/><circle cx="30.5" cy="21" r="3.6" fill="#ff5f6d"/>
-          <rect x="15" y="29" width="18" height="3.2" rx="1.6" fill="#e0243f"/>
+        <svg viewBox="0 0 48 48" width="46" height="46">
+          <defs>
+            <linearGradient id="mtl" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#fbf7f8"/><stop offset=".32" stop-color="#d6cdd0"/><stop offset=".6" stop-color="#9c9397"/><stop offset="1" stop-color="#5a5357"/></linearGradient>
+            <linearGradient id="mtl2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9195"/><stop offset="1" stop-color="#403a3d"/></linearGradient>
+            <linearGradient id="vz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b0a11"/><stop offset="1" stop-color="#080203"/></linearGradient>
+            <radialGradient id="ey" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#ff6b78"/><stop offset="1" stop-color="#c0142e"/></radialGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22.4" fill="none" stroke="#3a0a12" stroke-width="2.6"/>
+          <circle cx="24" cy="24" r="22.4" fill="none" stroke="#ff5f6d" stroke-width=".9" opacity=".6"/>
+          <rect x="1.6" y="16.6" width="5.4" height="14.8" rx="2.7" fill="url(#mtl2)"/>
+          <rect x="41" y="16.6" width="5.4" height="14.8" rx="2.7" fill="url(#mtl2)"/>
+          <rect x="7.4" y="9.4" width="33.2" height="29.2" rx="13" fill="url(#mtl)"/>
+          <path d="M14.6 11.4c5.6-2.8 15.2-2.8 20.8 0" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="11.6" y="17.8" width="24.8" height="12.4" rx="6.2" fill="url(#vz)" stroke="rgba(255,95,109,.4)" stroke-width=".7"/>
+          <circle cx="19" cy="24" r="5.4" fill="#ff5f6d" opacity=".18"/>
+          <circle cx="29" cy="24" r="5.4" fill="#ff5f6d" opacity=".18"/>
+          <circle cx="19" cy="24" r="3" fill="url(#ey)"/>
+          <circle cx="29" cy="24" r="3" fill="url(#ey)"/>
+          <rect x="20.2" y="32.9" width="7.6" height="2.3" rx="1.15" fill="#3a0a12" opacity=".9"/>
         </svg>
       </div>
       <div class="bt">
@@ -535,9 +550,10 @@ body.onhome header{display:flex}
     <div class="h2-hint">
       <div>اضغط على الميكروفون</div>
       <div>للبدء في المحادثة</div>
-      <svg class="h2-brush" viewBox="0 0 112 14" width="108" height="13" aria-hidden="true">
-        <defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1626" stop-opacity="0"/><stop offset=".35" stop-color="#e0243f"/><stop offset=".75" stop-color="#ff5f6d"/><stop offset="1" stop-color="#7d1626" stop-opacity="0"/></linearGradient></defs>
-        <path d="M4 10.4 C30 4.2 70 2.6 108 6.6" stroke="url(#bg2)" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      <svg class="h2-brush" viewBox="0 0 120 14" width="116" height="13" aria-hidden="true">
+        <defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1626" stop-opacity="0"/><stop offset=".3" stop-color="#e0243f"/><stop offset=".72" stop-color="#ff5f6d"/><stop offset="1" stop-color="#ffb3ba" stop-opacity=".85"/></linearGradient></defs>
+        <path d="M3 9.9 C26 4.4 60 2.7 92 4.9 C102 5.6 110 6.2 117 5.9 C110 7.5 101 8.6 92 8.9 C60 10.4 27 12.1 3 9.9 Z" fill="url(#bg2)"/>
+        <path d="M16 8.9 C42 5.6 74 4.7 106 6.1" stroke="url(#bg2)" stroke-width="1" fill="none" opacity=".65" stroke-linecap="round"/>
       </svg>
     </div>
     <div class="h2-sp2"></div>
@@ -546,6 +562,7 @@ body.onhome header{display:flex}
       <span class="pl-txt">أنا هنا دائمًا لمساعدتك</span>
       <span class="pl-bub" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="#fff"><path d="M12 3.4c-4.9 0-8.8 3.2-8.8 7.1 0 2.2 1.3 4.2 3.4 5.5-.1.9-.6 2-1.5 2.9 1.7-.2 3.2-.8 4.3-1.5.8.2 1.7.3 2.6.3 4.9 0 8.8-3.2 8.8-7.1S16.9 3.4 12 3.4z"/></svg></span>
     </button>
+    <div class="h2-sp3"></div>
     <div class="h2-swoosh" aria-hidden="true">
       <svg viewBox="0 0 390 40" preserveAspectRatio="none">
         <defs><linearGradient id="swg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1626" stop-opacity=".1"/><stop offset=".5" stop-color="#e0243f" stop-opacity=".75"/><stop offset="1" stop-color="#7d1626" stop-opacity=".1"/></linearGradient>
@@ -903,7 +920,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='50';          // لازم يطابق version.txt في الموقع
+var BUILD='51';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -2499,4 +2516,4 @@ if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط
 })();
 </script>
 </body>
-  </html>
+          </html>
