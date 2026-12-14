@@ -10,10 +10,6 @@ var ASSETS = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon.svg',
-  './plex-arabic-400.woff2',
-  './plex-arabic-600.woff2',
-  './plex-latin-400.woff2',
-  './plex-latin-600.woff2'
 ];
 
 self.addEventListener('install', function(e){
