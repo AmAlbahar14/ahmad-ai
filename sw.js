@@ -3,7 +3,7 @@
    أي نشر جديد بيغيّر CACHE فيتحدث الكاش، والصفحة نفسها بتتجاب من الشبكة الأول.
    version.txt مستثنى من الكاش عشان التطبيق يعرف إن فيه نسخة جديدة. */
 
-var CACHE = 'ahmad-ai-v35';
+var CACHE = 'ahmad-ai-v36';
 var ASSETS = [
   './',
   './app.html',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', function(e){
   if(isDoc){
     /* الشبكة الأول: أي نشر جديد بيحل محل النسخة القديمة في الكاش */
     e.respondWith(
-      fetch(req).then(function(res){
+      fetch(req,{cache:'no-store'}).then(function(res){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy); });
         return res;
