@@ -218,7 +218,10 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8
 #ttstest,#install{font-size:14px;border:0}
 #install{background:rgba(79,125,255,.14);border:1px solid rgba(79,125,255,.42);color:#dbe6ff}
 #ttsout:empty{display:none}
-main:not(:has(.msg)){justify-content:center}
+.stage{display:flex;flex-direction:column;align-items:center;width:100%}
+main:not(:has(.msg:not(.notice))){position:relative}
+main:not(:has(.msg:not(.notice))) .stage{flex:1;justify-content:center}
+main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:14px;bottom:10px;margin:0}
 </style>
 </head>
 <body>
@@ -234,9 +237,11 @@ main:not(:has(.msg)){justify-content:center}
 </header>
 <div id="updatebar"><span>فيه نسخة جديدة من Ahmad ai</span><button id="updatebtn">تحديث</button></div>
 <main id="chat">
-  <button id="orb">🎙</button>
-  <div id="state">دوس على الدايرة واتكلم</div>
-  <button id="stop">⏹ إيقاف</button>
+  <div class="stage">
+    <button id="orb">🎙</button>
+    <div id="state">دوس على الدايرة واتكلم</div>
+    <button id="stop">⏹ إيقاف</button>
+  </div>
 </main>
 <footer>
   <button id="send">➤</button>
@@ -283,7 +288,7 @@ var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسي�
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='28';          // لازم يطابق version.txt في الموقع
+var BUILD='29';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -1061,7 +1066,7 @@ function restoreChat(){
     var h=JSON.parse(localStorage.getItem(HIST_KEY)||'[]');
     if(Array.isArray(h)) hist=h;
     var ms=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');
-    if(Array.isArray(ms)) ms.forEach(function(m){ if(m && m.text) add(m.text, m.cls||'ai'); });
+    if(Array.isArray(ms)) ms.forEach(function(m){ if(m && m.text && m.text.indexOf('لسه مفيش مفتاح')!==0) add(m.text, m.cls||'ai'); });
   }catch(e){}
   restoring=false;
 }
@@ -1136,7 +1141,7 @@ restoreChat();                  /* المحادثة القديمة ترجع زي
 document.getElementById('eng').value=engine;
 checkUpdate();                  /* نشوف لو فيه نسخة أحدث */
 if(key && engine!=='browser') findTtsModel();   // نجهز موديل الصوت الواقعي في الخلفية
-if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err');
+if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err notice');
 </script>
 </body>
 </html>
