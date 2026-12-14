@@ -514,7 +514,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='38';          // لازم يطابق version.txt في الموقع
+var BUILD='39';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -1029,9 +1029,19 @@ function snakeParts(parts){
 
 var QKEY=(localStorage.getItem('ahmad_keymode')==='q');
 var userStop=false;
+var lastCallUrl='';
+function keyProblem(k){
+  if(!k) return 'missing';
+  if(/[^\x20-\x7E]/.test(k)) return 'chars';        /* حرف مش إنجليزي أو مسافة غريبة */
+  if(/\s/.test(k)) return 'space';
+  if(k.length<20) return 'short';
+  if(!/^(AIza|AQ\.)/.test(k)) return 'shape';
+  return '';
+}
 function setQKey(v){ QKEY=!!v; try{ localStorage.setItem('ahmad_keymode', v?'q':'h'); }catch(e){} }
 function callModel(mdl, text, signal, parts, dom, cap, viaQuery){
   var base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
+  lastCallUrl=base+' [key '+(viaQuery?'in url':'in header')+', len '+String(key||'').length+']';
   var url=viaQuery ? (base+'?key='+encodeURIComponent(key)) : base;
   var headers=viaQuery ? {'Content-Type':'application/json'}
                        : {'Content-Type':'application/json','x-goog-api-key':key};
@@ -1149,9 +1159,11 @@ function ask(text, parts, thumbs){
   text=(text||'').trim();
   if(!text && !(parts && parts.length)) return;
   if(mode==='think') return;
-  if(!key){
+  var kp=keyProblem(key);
+  if(kp){
     openSheet();
-    add('لازم تحط مفتاح Gemini من الإعدادات الأول.','err');
+    if(kp==='missing') add('لازم تحط مفتاح Gemini من الإعدادات الأول.','err');
+    else add('المفتاح المحفوظ شكله مش مظبوط (كود KEY-'+kp.toUpperCase()+'). افتح الترس والصق المفتاح تاني من غير مسافات، وخليه يبدأ بـ AIza.','err');
     loop=false; setMode('idle');
     return;
   }
@@ -1191,7 +1203,7 @@ function ask(text, parts, thumbs){
     var o=r.o;
     if(!o || o.status!==200){
       var code=failCode(o, r.err);
-      diag('فشل ('+code+')', o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,200)) : String((r.err&&(r.err.message||r.err))||'مفيش رد').slice(0,200));
+      diag('فشل ('+code+') '+lastCallUrl, o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,160)) : String((r.err&&(r.err.message||r.err))||'مفيش رد').slice(0,160));
       if(parts && parts.length && o && (o.status===400 || o.status===404)){
         add('الموديل اللي مختاره مش قادر يقرا الصور. غيّر الموديل من الترس وجرب تاني.','err');
       }else if(code==='KEY'){
@@ -1234,7 +1246,7 @@ function ask(text, parts, thumbs){
     if(my!==token) return;
     if(isAbort(e) && userStop) return;            /* إلغاء مقصود منه */
     var code=failCode(null,e);
-    diag('فشل ('+code+')', String((e && e.message)||e).slice(0,200));
+    diag('فشل ('+code+') '+lastCallUrl, String((e && e.message)||e).slice(0,160));
     add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
     loop=false; setMode('idle');
   });
@@ -1316,8 +1328,11 @@ document.getElementById('save').onclick=function(){
   localStorage.setItem(M,model);
   localStorage.setItem(ENGINE_KEY,engine);
   if(engine!=='browser' && key) findTtsModel();
+  if(key) fetchModelIds();
   document.getElementById('sheet').classList.remove('on');
-  add('تم حفظ الإعدادات.','err');
+  var kp=keyProblem(key);
+  if(kp && kp!=='missing') add('المفتاح اتخزن بس شكله مش مظبوط (كود KEY-'+kp.toUpperCase()+'). اتأكد إنك لصقته كامل من غير مسافات.','err');
+  else add('تم حفظ الإعدادات.','err');
 };
 
 /* ============================================================
