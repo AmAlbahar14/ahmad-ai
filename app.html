@@ -417,7 +417,7 @@ let heardBuf = '';          // النص اللي اتسمع في الجملة ا
 let silenceTimer = null;
 let lastFail = '';
 let genId    = 0;           // لتمييز الطلبات القديمة
-let thinkingOk = false;     // مقفول: التفكير كان بيطوّل الرد ويمنع النص يظهر
+let thinkingOk = true;      // بنجرب نظبط التفكير على low، ولو اترفض بنعيد من غيره
 let speakGen = 0;           // لتمييز جيل الكلام
 let speakQueue = [];
 let speakBusy = false;
@@ -794,7 +794,7 @@ function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
 function buildBody(text){
   const mdl = MODELS[model] ? model : 'gemini-3.8-flash';
-  const gen = { temperature: 0.9, maxOutputTokens: 1024 };
+  const gen = { temperature: 0.9, maxOutputTokens: 4096 };
   if (thinkingOk && MODELS[mdl].thinking){
     gen.thinkingConfig = { thinkingLevel: MODELS[mdl].thinking };
   }
@@ -955,7 +955,7 @@ async function sendText(raw){
 
     streamOpen = false;
     bubble.classList.remove('streaming');
-    if (!full.trim()) throw Object.assign(new Error('الموديل مردّش بكلام'), { status:0, blocked:true });
+    if (!full.trim()) throw Object.assign(new Error('الموديل فكر من غير ما يرد'), { status:0, blocked:true });
 
     history.push({ role:'user', text });
     history.push({ role:'model', text: full });
