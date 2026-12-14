@@ -242,7 +242,7 @@ main:not(:has(.msg:not(.notice))) .stage{flex:1;justify-content:center}
 main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:14px;bottom:10px;margin:0}
 
 /* ===== الواجهة الجديدة ===== */
-#app{display:flex;flex-direction:column;height:100dvh;height:100vh;position:relative}
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh;position:relative;max-width:520px;margin:0 auto;width:100%}
 header{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid var(--line);
   background:linear-gradient(180deg,rgba(20,8,12,.9),rgba(8,11,20,.4))}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -347,9 +347,9 @@ body.chatmode #inputbar{display:flex}
       </div>
     </div>
     <div class="hbtns">
-      <button class="hbtn" id="pro"><i>👑</i><span>برو</span></button>
-      <button class="hbtn" id="cfg"><i>⚙</i><span>إعدادات</span></button>
-      <button class="hbtn" id="convs"><i>🕘</i><span>المحادثات</span></button>
+      <button class="hbtn" id="pro"><i data-ic="crown"></i><span>برو</span></button>
+      <button class="hbtn" id="cfg"><i data-ic="gear"></i><span>إعدادات</span></button>
+      <button class="hbtn" id="convs"><i data-ic="clock"></i><span>المحادثات</span></button>
     </div>
   </header>
 
@@ -359,29 +359,29 @@ body.chatmode #inputbar{display:flex}
   <section class="screen on" id="s-home">
     <div class="hero">
       <div class="wave wl2"></div>
-      <button id="orb" aria-label="اتكلم">🎙</button>
+      <button id="orb" aria-label="اتكلم" data-ic="mic"></button>
       <div class="wave wr2"></div>
     </div>
     <div id="state">تحدث الآن ...</div>
     <button id="stop">⏹ إيقاف</button>
     <button class="voicebar" id="voicebar">
-      <span class="vb-ic">〰</span>
+      <span class="vb-ic" data-ic="wave"></span>
       <span class="vb-txt">تحدث الآن ...</span>
       <span class="vb-sub">أو اكتب رسالتك هنا</span>
-      <span class="vb-mic">🎙</span>
+      <span class="vb-mic" data-ic="mic"></span>
     </button>
     <div class="tiles">
-      <button class="tile" data-mode="info"><i>🎓</i><span>معلومات<br>ومعرفة</span></button>
-      <button class="tile" data-mode="idea"><i>💡</i><span>أفكار<br>وإبداع</span></button>
-      <button class="tile" data-mode="trans"><i>🅰️</i><span>ترجمة<br>فورية</span></button>
-      <button class="tile" data-mode="chat"><i>💬</i><span>محادثة<br>عامة</span></button>
+      <button class="tile" data-mode="info"><i data-ic="info"></i><span>معلومات<br>ومعرفة</span></button>
+      <button class="tile" data-mode="idea"><i data-ic="bulb"></i><span>أفكار<br>وإبداع</span></button>
+      <button class="tile" data-mode="trans"><i data-ic="trans"></i><span>ترجمة<br>فورية</span></button>
+      <button class="tile" data-mode="chat"><i data-ic="chat"></i><span>محادثة<br>عامة</span></button>
     </div>
     <button class="welcome" id="welcome">
       <div class="wtxt">
         <b>مرحبًا بك في Ahmad AI</b>
         <span>اسألني أي شيء.. وسأكون دائمًا هنا لمساعدتك</span>
       </div>
-      <div class="wic">💡</div>
+      <div class="wic" data-ic="bulb"></div>
     </button>
   </section>
 
@@ -405,7 +405,7 @@ body.chatmode #inputbar{display:flex}
     <main id="vchat"></main>
     <div class="vstage">
       <div class="wave wl2"></div>
-      <button id="vorb">🎙</button>
+      <button id="vorb" data-ic="mic"></button>
       <div class="wave wr2"></div>
     </div>
     <div id="vstate">دوس على المايك واتكلم</div>
@@ -448,16 +448,16 @@ body.chatmode #inputbar{display:flex}
   </section>
 
   <footer id="inputbar">
-    <button id="send">➤</button>
+    <button id="send" data-ic="send"></button>
     <textarea id="inp" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
-    <button id="attach" title="إضافة صورة">📎</button>
+    <button id="attach" title="إضافة صورة" data-ic="clip"></button>
   </footer>
 
   <nav id="nav">
-    <button class="nv" data-go="s-account"><i>👤</i><span>حسابي</span></button>
-    <button class="nv" data-go="s-favs"><i>⭐</i><span>المفضلة</span></button>
-    <button class="nv on" data-go="s-home"><i>🏠</i><span>الرئيسية</span></button>
-    <button class="nv" data-go="s-stats"><i>📊</i><span>إحصائيات</span></button>
+    <button class="nv" data-go="s-account"><i data-ic="user"></i><span>حسابي</span></button>
+    <button class="nv" data-go="s-favs"><i data-ic="star"></i><span>المفضلة</span></button>
+    <button class="nv on" data-go="s-home"><i data-ic="home"></i><span>الرئيسية</span></button>
+    <button class="nv" data-go="s-stats"><i data-ic="chart"></i><span>إحصائيات</span></button>
   </nav>
 </div>
 <div id="attachwrap"></div>
@@ -503,7 +503,7 @@ var model=localStorage.getItem(M)||'gemini-3.5-flash-lite';
 var voiceOn=localStorage.getItem(V)!=='0';
 var MODEL_LABEL={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen'};
 var FALLBACK_MODEL='gemini-3.5-flash-lite';
-var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك في العادي قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت، ولو السؤال محتاج شرح أو تفاصيل خد المساحة اللي تكفي بس بجمل قصيرة. ممنوع أي ماركداون أو تنسيق، ماعدا حاجة واحدة بس: حط أهم نقطة أو اتنين في الرد بين نجمتين كده **كده** عشان تطلع بارزة، ومن غير أي رموز تانية. الإيموجي مسموح بس قليل (١-٣ في الرد) وفي مكانه الطبيعي عشان يوصل الإحساس، مش في كل سطر ومش بدل الكلام.';
+var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك في العادي قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت، ولو السؤال محتاج شرح أو تفاصيل خد المساحة اللي تكفي بس بجمل قصيرة. ممنوع أي ماركداون أو تنسيق، ماعدا حاجة واحدة بس: حط أهم نقطة أو اتنين في الرد بين نجمتين كده **كده** عشان تطلع بارزة (أقصى ١٢ كلمة للنقطة الواحدة)، ومن غير أي رموز تانية. الإيموجي مسموح بس قليل (١-٣ في الرد) وفي مكانه الطبيعي عشان يوصل الإحساس، مش في كل سطر ومش بدل الكلام.';
 var SYSTEM_ACC='\n\nقواعد الدقة والعمق في كل إجابة:\n'+
 '١) ممنوع تخترع معلومة أو رقم أو اسم أو مصدر. لو مش متأكد قول "مش متأكد" واذكر اللي متأكد منه بس.\n'+
 '٢) لو المعلومة ممكن تكون اتغيرت (سعر، مواعيد، إصدار، قانون، إحصائية) قول إنه لازم يتأكد من مصدر حديث.\n'+
@@ -711,7 +711,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='45';          // لازم يطابق version.txt في الموقع
+var BUILD='47';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -747,10 +747,13 @@ function setMode(m){
    3) الرسائل على الشاشة
    ============================================================ */
 function renderRich(el, text){
-  var parts=String(text||'').split(/\*\*([^*]{1,240})\*\*/g);
+  var full=String(text||'');
+  var parts=full.split(/\*\*([^*]{1,240})\*\*/g);
   for(var i=0;i<parts.length;i++){
     if(!parts[i]) continue;
-    if(i%2===1){
+    /* لو النجمة حاطة جملة طويلة يبقى مش نقطة مهمة: نعرضها عادي */
+    var tooLong=(i%2===1) && (parts[i].length>90 || parts[i].length>full.length*0.5);
+    if(i%2===1 && !tooLong){
       var st=document.createElement('strong'); st.className='key'; st.textContent=parts[i]; el.appendChild(st);
     }else{
       el.appendChild(document.createTextNode(parts[i]));
@@ -2203,6 +2206,32 @@ orb.onclick=function(){ go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay
 vorb.onclick=function(){ go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay(); loop=true; startListen(); return; } if(mode==='listen'){ stopAll(); return; } loop=true; startListen(); };
 
 go('s-home');
+
+/* ===== أيقونات SVG بدل الإيموجي ===== */
+var ICONS={
+  crown:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M3 17l2-9 4.5 4L12 6l2.5 6L19 8l2 9z" stroke-linejoin="round"/><path d="M3 19h18"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff5f6d" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" stroke-linecap="round"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff5f6d" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6V12l3 1.8" stroke-linecap="round"/></svg>',
+  info:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M3 8.5l9-4.5 9 4.5-9 4.5z" stroke-linejoin="round"/><path d="M6.5 11v5.2c0 1.4 2.5 2.6 5.5 2.6s5.5-1.2 5.5-2.6V11"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.8 5.8 0 00-3.4 10.5c.5.4.9 1 .9 1.6v.4h5v-.4c0-.6.4-1.2.9-1.6A5.8 5.8 0 0012 3.5z"/></svg>',
+  trans:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M3.5 6.5h8M7.5 6.5v-2M9.5 6.5c0 3.6-2.4 6.6-6 8" stroke-linecap="round"/><path d="M5.5 9.5c.9 2.2 2.6 3.9 4.8 4.7" stroke-linecap="round"/><path d="M12.5 19.5l3.4-8.4 3.4 8.4M13.8 16.6h4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M4 6.5h16v9.2H9.6L5.8 19v-3.3H4z" stroke-linejoin="round"/><path d="M8 10h8M8 12.6h5"/></svg>',
+  user:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.4" r="3.4"/><path d="M5 19.4c1-3.3 3.7-5 7-5s6 1.7 7 5" stroke-linecap="round"/></svg>',
+  star:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4l2.4 5 5.4.7-3.9 3.7 1 5.4-4.9-2.7-4.9 2.7 1-5.4L4.2 9.7 9.6 9z" stroke-linejoin="round"/></svg>',
+  home:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-6.4 8 6.4" stroke-linecap="round"/><path d="M6.4 10v9h11.2v-9" stroke-linejoin="round"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5h16"/><rect x="6" y="12" width="3" height="6"/><rect x="11" y="8.5" width="3" height="9.5"/><rect x="16" y="5.5" width="3" height="12.5"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8"><rect x="9" y="3" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17.2V21M9 21h6" stroke-linecap="round"/></svg>',
+  clip:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#c9cfe0" stroke-width="1.8"><path d="M16.5 7.5l-6.8 6.8a2.4 2.4 0 003.4 3.4l7-7a4.6 4.6 0 00-6.5-6.5l-7 7a6.6 6.6 0 009.3 9.3l3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  send:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h14M13 6.5l6 5.5-6 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  wave:'<svg viewBox="0 0 28 20" width="24" height="18" fill="none" stroke="#ff5f6d" stroke-width="1.8" stroke-linecap="round"><path d="M2 10h2M7 6v8M11 3.5v13M15 7v6M19 4.5v11M23 8v4"/></svg>'
+};
+function paintIcons(){
+  Array.prototype.slice.call(document.querySelectorAll('[data-ic]')).forEach(function(el){
+    var k=el.getAttribute('data-ic');
+    if(ICONS[k]) el.innerHTML=ICONS[k];
+  });
+}
+paintIcons();
 /* البداية */
 var spkInit=document.getElementById('spk');
 if(spkInit) spkInit.textContent=voiceOn?'🔊':'🔇';
