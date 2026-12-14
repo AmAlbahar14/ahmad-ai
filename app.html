@@ -386,8 +386,8 @@ body.chatmode #inputbar{display:flex}
 /* ================= home v2 (reference 60905) ================= */
 header{position:relative;overflow:visible;padding:14px 18px 12px;border-bottom:0;background:transparent;direction:ltr}
 header .brand{gap:12px;position:relative;z-index:2}
-header .avatar{width:50px;height:50px;flex:0 0 auto;background:radial-gradient(circle at 50% 30%,#2a060c,#12030a 70%);box-shadow:0 0 0 1.5px rgba(224,36,63,.55),0 0 22px rgba(224,36,63,.45)}
-header .avatar svg{width:46px;height:46px;display:block}
+header .avatar{width:58px;height:58px;flex:0 0 auto;background:radial-gradient(circle at 50% 26%,#3a0810,#0e0207 72%);box-shadow:0 0 0 1px rgba(224,36,63,.5),0 0 24px rgba(224,36,63,.42),inset 0 1px 0 rgba(255,255,255,.08)}
+header .avatar svg{width:56px;height:56px;display:block}
 header h1{font-size:24px;font-weight:800;letter-spacing:.2px;margin:0;color:#fff}
 header h1 b{color:var(--accent)}
 header .sub{font-size:12.5px;color:#b9a6ab;margin-top:2px;letter-spacing:.2px}
@@ -453,15 +453,19 @@ body.onhome header{display:flex}
   background:linear-gradient(180deg,rgba(96,16,28,.55),rgba(38,7,13,.82) 42%,rgba(11,2,5,.96));
   border:1px solid rgba(224,36,63,.34);backdrop-filter:blur(14px) saturate(1.15);
   box-shadow:0 0 30px rgba(224,36,63,.20),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -14px 26px rgba(0,0,0,.5)}
-.bb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  background:none;border:0;color:#e6d7da;font-size:11.5px;font-family:inherit;padding:0;cursor:pointer}
-.bb+.bb{border-inline-start:1px solid rgba(224,36,63,.16)}
-.bb-ic{display:grid;place-items:center;width:clamp(34px,9vw,40px);height:clamp(34px,9vw,40px);border-radius:50%}
-.bb-ic svg{width:23px;height:23px}
-.bb.on{color:#ff8b96}
-.bb.on .bb-ic{background:radial-gradient(circle,rgba(224,36,63,.55),rgba(224,36,63,.04) 72%);
-  box-shadow:0 0 18px rgba(224,36,63,.45),inset 0 0 0 1px rgba(255,95,109,.45)}
-.bb.on .bb-ic svg *{stroke:#ff9aa4}
+.bb{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  background:none;border:0;color:#dcc9cd;font-size:11.5px;font-family:inherit;padding:0;cursor:pointer;
+  transition:color .18s ease,transform .18s ease}
+.bb:active{transform:scale(.97)}
+.bb-ic{display:grid;place-items:center;width:clamp(42px,11.5vw,48px);height:clamp(42px,11.5vw,48px);border-radius:50%;
+  transition:background .2s ease,box-shadow .2s ease}
+.bb-ic svg{width:24px;height:24px;display:block}
+.bb.on{color:#fff}
+.bb.on .bb-ic.mic-on{
+  background:radial-gradient(circle at 50% 34%,#ff6b78,#d2152c 58%,#8c0f21 100%);
+  box-shadow:0 6px 18px rgba(224,36,63,.5),0 0 0 1px rgba(255,140,150,.55),0 0 22px rgba(224,36,63,.55),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:translateY(-2px)}
+.bb.on .bb-t{color:#ffd9dd;font-weight:600}
 
 /* gear menu */
 #gmenu{position:fixed;inset:0;z-index:90;display:none;background:rgba(4,2,4,.62);backdrop-filter:blur(3px)}
@@ -506,25 +510,62 @@ body.onhome header{display:flex}
     </div>
     <div class="brand">
       <div class="avatar" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="46" height="46">
+        <svg viewBox="0 0 64 64" width="56" height="56">
           <defs>
-            <linearGradient id="mtl" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#fbf7f8"/><stop offset=".32" stop-color="#d6cdd0"/><stop offset=".6" stop-color="#9c9397"/><stop offset="1" stop-color="#5a5357"/></linearGradient>
-            <linearGradient id="mtl2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9195"/><stop offset="1" stop-color="#403a3d"/></linearGradient>
-            <linearGradient id="vz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b0a11"/><stop offset="1" stop-color="#080203"/></linearGradient>
-            <radialGradient id="ey" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#ff6b78"/><stop offset="1" stop-color="#c0142e"/></radialGradient>
+            <linearGradient id="shell" x1=".15" y1="0" x2=".75" y2="1">
+              <stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#efe8ea"/>
+              <stop offset=".42" stop-color="#c9c0c4"/><stop offset=".66" stop-color="#8e858a"/>
+              <stop offset=".85" stop-color="#5d565b"/><stop offset="1" stop-color="#3a3538"/>
+            </linearGradient>
+            <linearGradient id="shellLow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6b6367" stop-opacity="0"/><stop offset="1" stop-color="#241f22" stop-opacity=".85"/>
+            </linearGradient>
+            <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff8b96"/><stop offset=".45" stop-color="#c0142e"/><stop offset="1" stop-color="#5c0a16"/>
+            </linearGradient>
+            <linearGradient id="visor" x1=".2" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#3a1018"/><stop offset=".45" stop-color="#160509"/><stop offset="1" stop-color="#070102"/>
+            </linearGradient>
+            <radialGradient id="eyeCore" cx="50%" cy="42%" r="55%">
+              <stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#ffd9dd"/>
+              <stop offset=".62" stop-color="#ff4d5f"/><stop offset="1" stop-color="#8f0a1c"/>
+            </radialGradient>
+            <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ff5f6d" stop-opacity=".55"/><stop offset="1" stop-color="#ff5f6d" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="1" y2=".4">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".55" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
           </defs>
-          <circle cx="24" cy="24" r="22.4" fill="none" stroke="#3a0a12" stroke-width="2.6"/>
-          <circle cx="24" cy="24" r="22.4" fill="none" stroke="#ff5f6d" stroke-width=".9" opacity=".6"/>
-          <rect x="1.6" y="16.6" width="5.4" height="14.8" rx="2.7" fill="url(#mtl2)"/>
-          <rect x="41" y="16.6" width="5.4" height="14.8" rx="2.7" fill="url(#mtl2)"/>
-          <rect x="7.4" y="9.4" width="33.2" height="29.2" rx="13" fill="url(#mtl)"/>
-          <path d="M14.6 11.4c5.6-2.8 15.2-2.8 20.8 0" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.5" stroke-linecap="round"/>
-          <rect x="11.6" y="17.8" width="24.8" height="12.4" rx="6.2" fill="url(#vz)" stroke="rgba(255,95,109,.4)" stroke-width=".7"/>
-          <circle cx="19" cy="24" r="5.4" fill="#ff5f6d" opacity=".18"/>
-          <circle cx="29" cy="24" r="5.4" fill="#ff5f6d" opacity=".18"/>
-          <circle cx="19" cy="24" r="3" fill="url(#ey)"/>
-          <circle cx="29" cy="24" r="3" fill="url(#ey)"/>
-          <rect x="20.2" y="32.9" width="7.6" height="2.3" rx="1.15" fill="#3a0a12" opacity=".9"/>
+          <!-- headphone band -->
+          <circle cx="32" cy="32" r="30" fill="none" stroke="#2a060c" stroke-width="5"/>
+          <circle cx="32" cy="32" r="30" fill="none" stroke="url(#band)" stroke-width="3.2"/>
+          <path d="M14 16.5A24 24 0 0 1 44 9.6" fill="none" stroke="url(#rim)" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- ear cups -->
+          <rect x="1.4" y="23" width="8.4" height="18" rx="4.2" fill="url(#shell)"/>
+          <rect x="1.4" y="23" width="8.4" height="18" rx="4.2" fill="url(#shellLow)"/>
+          <rect x="54.2" y="23" width="8.4" height="18" rx="4.2" fill="url(#shell)"/>
+          <rect x="54.2" y="23" width="8.4" height="18" rx="4.2" fill="url(#shellLow)"/>
+          <!-- head shell -->
+          <rect x="9" y="12" width="46" height="40" rx="18" fill="url(#shell)"/>
+          <rect x="9" y="12" width="46" height="40" rx="18" fill="url(#shellLow)"/>
+          <rect x="9" y="12" width="46" height="40" rx="18" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+          <!-- rim light top-left -->
+          <path d="M15 18.5C20 13.5 28 11.6 34 12" fill="none" stroke="url(#rim)" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- visor with depth -->
+          <rect x="15" y="22.5" width="34" height="17" rx="8.5" fill="url(#visor)"/>
+          <rect x="15" y="22.5" width="34" height="17" rx="8.5" fill="none" stroke="rgba(255,95,109,.45)" stroke-width=".9"/>
+          <path d="M18.5 26.2c4-2.4 23-2.4 27 0" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.1" stroke-linecap="round"/>
+          <!-- eyes: bright core + bloom -->
+          <circle cx="25" cy="31" r="7" fill="url(#glow)"/>
+          <circle cx="39" cy="31" r="7" fill="url(#glow)"/>
+          <circle cx="25" cy="31" r="4.1" fill="url(#eyeCore)"/>
+          <circle cx="39" cy="31" r="4.1" fill="url(#eyeCore)"/>
+          <circle cx="23.8" cy="29.6" r="1.1" fill="#fff" opacity=".95"/>
+          <circle cx="37.8" cy="29.6" r="1.1" fill="#fff" opacity=".95"/>
+          <!-- chin vent -->
+          <rect x="27" y="43.5" width="10" height="2.6" rx="1.3" fill="#1d060a" opacity=".9"/>
+          <rect x="27" y="43.5" width="10" height="1" rx=".5" fill="rgba(255,255,255,.18)"/>
         </svg>
       </div>
       <div class="bt">
@@ -575,9 +616,24 @@ body.onhome header{display:flex}
       </svg>
     </div>
     <div class="h2-bar">
-      <button class="bb on" id="bbmic"><span class="bb-ic" data-ic="mic"></span><span class="bb-t">الميكروفون</span></button>
-      <button class="bb" id="bbcam"><span class="bb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ff8b96" stroke-width="1.7"><path d="M4 8.5h3l1.4-2h7.2l1.4 2h3a1 1 0 011 1v8.5a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5a1 1 0 011-1z" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span class="bb-t">الكاميرا</span></button>
-      <button class="bb" id="bbtrans"><span class="bb-ic" data-ic="trans"></span><span class="bb-t">الترجمة</span></button>
+      <button class="bb on" id="bbmic">
+        <span class="bb-ic mic-on" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3.4a2.9 2.9 0 012.9 2.9v5.1a2.9 2.9 0 11-5.8 0V6.3A2.9 2.9 0 0112 3.4z" fill="#fff"/><path d="M6.2 11.6a5.8 5.8 0 0011.6 0" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M12 17.4v3.1M9 20.5h6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </span>
+        <span class="bb-t">الميكروفون</span>
+      </button>
+      <button class="bb" id="bbcam">
+        <span class="bb-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f0d6da" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.4h3.2l1.5-2.2h7.4l1.5 2.2h3.2a1.1 1.1 0 011.1 1.1v8.2a1.1 1.1 0 01-1.1 1.1H3.6a1.1 1.1 0 01-1.1-1.1V9.5a1.1 1.1 0 011.1-1.1z"/><circle cx="12" cy="13.4" r="3.5"/></svg>
+        </span>
+        <span class="bb-t">الكاميرا</span>
+      </button>
+      <button class="bb" id="bbtrans">
+        <span class="bb-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f0d6da" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 6.6h8.2M7.5 6.6V4.4M9.6 6.6c0 3.7-2.5 6.8-6.2 8.2"/><path d="M5.4 9.7c.9 2.3 2.7 4 5 4.8"/><path d="M12.6 19.6l3.5-8.6 3.5 8.6M13.9 16.6h4.4"/></svg>
+        </span>
+        <span class="bb-t">الترجمة</span>
+      </button>
     </div>
     <div id="state" style="display:none"></div>
     <button id="stop" style="display:none">⏹ إيقاف</button>
@@ -923,7 +979,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='52';          // لازم يطابق version.txt في الموقع
+var BUILD='53';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -2542,4 +2598,4 @@ if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط
 })();
 </script>
 </body>
-          </html>
+               </html>
