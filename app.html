@@ -65,7 +65,7 @@ position:relative;
 header{
 display:flex;align-items:center;gap:9px;padding:11px 14px;
 border-bottom:1px solid var(--line);
-background:linear-gradient(180deg,rgba(10,15,29,.94),rgba(10,15,29,.70));
+background:linear-gradient(180deg,rgba(10,3,4,.94),rgba(10,3,4,.70));
 -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
 position:relative;z-index:2;
 }
@@ -89,7 +89,7 @@ main{flex:1;overflow-y:auto;padding:16px 14px 18px;display:flex;flex-direction:c
 #orb{
 width:152px;height:152px;border-radius:50%;margin:16px auto 4px;
 border:1px solid rgba(255,95,109,.22);
-background:radial-gradient(circle at 50% 28%,#1c2748 0%,#121a30 55%,#0c1324 100%);
+background:radial-gradient(circle at 50% 28%,#1a0505 0%,#120202 55%,#080000 100%);
 color:#dfe8ff;font-size:42px;
 display:flex;align-items:center;justify-content:center;
 box-shadow:0 22px 48px -22px rgba(0,0,0,.95),0 0 44px rgba(255,51,68,.13),inset 0 1px 0 rgba(255,255,255,.07);
@@ -152,7 +152,7 @@ color:var(--muted);font-size:11.5px;padding:6px 12px;border-radius:999px;letter-
 footer{
 padding:10px 12px 12px;border-top:1px solid var(--line);
 display:flex;gap:9px;align-items:flex-end;
-background:linear-gradient(180deg,rgba(8,11,20,.55),rgba(8,11,20,.96));
+background:linear-gradient(180deg,rgba(8,2,3,.55),rgba(8,2,3,.96));
 -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 }
 #inp{
@@ -243,10 +243,10 @@ main:not(:has(.msg:not(.notice))) .stage{flex:1;justify-content:center}
 main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:14px;bottom:10px;margin:0}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden;position:relative;max-width:520px;margin:0 auto;width:100%}
 header{display:flex;align-items:center;gap:10px;padding:12px 20px 10px 18px;border-bottom:1px solid var(--line);
-background:linear-gradient(180deg,rgba(20,8,12,.9),rgba(8,11,20,.4))}
+background:linear-gradient(180deg,rgba(20,8,12,.9),rgba(8,2,3,.4))}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .avatar{width:44px;height:44px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
-background:radial-gradient(circle at 50% 35%,#2a0d14,#12070b 70%);
+background:radial-gradient(circle at 50% 35%,#240505,#100202 70%);
 box-shadow:0 0 0 2px rgba(224,36,63,.45),0 0 18px rgba(224,36,63,.45)}
 .bt h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.2px}
 .bt h1 b{color:var(--accent)}
@@ -268,7 +268,7 @@ animation:spin 7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hero:before{animation:none}}
 #orb{position:relative;z-index:2;width:158px;height:158px;border-radius:50%;border:1px solid rgba(255,95,109,.45);
-background:radial-gradient(circle at 50% 30%,#22111a 0%,#140a10 60%,#0b0709 100%);
+background:radial-gradient(circle at 50% 30%,#1a0808 0%,#120404 60%,#080203 100%);
 font-size:56px;box-shadow:0 0 0 10px rgba(224,36,63,.08),0 0 34px rgba(224,36,63,.35),inset 0 1px 0 rgba(255,255,255,.08)}
 .wave{width:26%;height:74px;background:linear-gradient(180deg,#ff9aa4,#e0243f 55%,#6c0200);
 opacity:.8;filter:drop-shadow(0 0 6px rgba(224,36,63,.5));
@@ -284,7 +284,7 @@ background:linear-gradient(180deg,rgba(40,14,20,.92),rgba(16,10,14,.92));text-al
 background:linear-gradient(135deg,var(--accent),var(--accent-deep));font-size:19px;box-shadow:0 8px 20px -10px rgba(224,36,63,.9)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px;border-radius:16px;
-border:1px solid var(--line);background:linear-gradient(180deg,rgba(30,18,24,.92),rgba(14,10,14,.92));
+border:1px solid var(--line);background:linear-gradient(180deg,rgba(30,18,24,.92),rgba(14,5,6,.92));
 color:#ffe3e6;font-size:10.5px;font-weight:700;line-height:1.35;text-align:center}
 .tile i{font-style:normal;font-size:20px}
 .tile.on{border-color:rgba(224,36,63,.85);box-shadow:0 0 0 2px rgba(224,36,63,.22),0 8px 20px -14px rgba(224,36,63,.9);
@@ -300,19 +300,19 @@ border:1px solid rgba(224,36,63,.35);background:linear-gradient(180deg,rgba(38,1
 #s-chat main,#s-voice main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:6px 0 10px}
 .vstage{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0 2px}
 #vorb{width:92px;height:92px;border-radius:50%;border:1px solid rgba(255,95,109,.5);font-size:36px;
-background:radial-gradient(circle at 50% 30%,#22111a,#0b0709);box-shadow:0 0 0 8px rgba(224,36,63,.08),0 0 26px rgba(224,36,63,.4)}
+background:radial-gradient(circle at 50% 30%,#1a0808,#080203);box-shadow:0 0 0 8px rgba(224,36,63,.08),0 0 26px rgba(224,36,63,.4)}
 #vstate{text-align:center;font-size:12px;color:var(--muted);padding-bottom:6px}
 #s-voice .vstage .wave{height:52px}
 .list{display:flex;flex-direction:column;gap:9px;padding:4px 0 12px}
-.card{padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(26,18,24,.92),rgba(14,10,14,.92))}
+.card{padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(26,18,24,.92),rgba(14,5,6,.92))}
 .card b{font-size:14px;display:block;margin-bottom:6px;color:#fff}
 .card p{margin:0 0 8px;font-size:12.5px;line-height:1.7;color:#d6dbe8}
 .rowline{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;border:1px solid var(--line);
-background:rgba(24,17,22,.9);font-size:13px;color:#e7ecf7;text-align:right;width:100%}
+background:rgba(24,10,10,.9);font-size:13px;color:#e7ecf7;text-align:right;width:100%}
 .rowline .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rowline small{color:var(--muted);font-size:11px}
 .stat{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:14px;
-border:1px solid var(--line);background:rgba(24,17,22,.9);font-size:13px;color:#e7ecf7}
+border:1px solid var(--line);background:rgba(24,10,10,.9);font-size:13px;color:#e7ecf7}
 .stat b{font-size:18px;color:var(--accent)}
 #inputbar{display:none}
 body.chatmode #inputbar{display:flex}
@@ -2397,4 +2397,4 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') hide(); })
 })();
 </script>
 </body>
-  </html>
+                                       </html>
