@@ -2133,7 +2133,11 @@ function checkUpdate(){
     .then(function(r){ return r.ok ? r.text() : ''; })
     .then(function(t){
       var v=String(t||'').trim();
-      if(v && v!==BUILD) showUpdate(v);
+      if(v && v!==BUILD){
+        /* ما نزعجش المستخدم بنسخة أقدم جايه من كاش الـworker القديم */
+        var nv=parseInt(v,10), nb=parseInt(BUILD,10);
+        if(isNaN(nv)||isNaN(nb)||nv>nb) showUpdate(v);
+      }
     })
     .catch(function(){});
 }
