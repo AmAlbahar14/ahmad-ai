@@ -174,6 +174,7 @@ footer{
   transition:transform .12s ease,opacity .18s ease;
 }
 #send:active{transform:scale(.95)}
+.speak{margin-top:8px;font-size:12px;font-weight:700;color:#ffc2cb;background:rgba(224,36,63,.13);border:1px solid rgba(224,36,63,.38);border-radius:999px;padding:6px 12px}
 .srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .srcs a{font-size:11.5px;color:#ffc2cb;background:rgba(224,36,63,.13);border:1px solid rgba(224,36,63,.38);border-radius:999px;padding:5px 10px;text-decoration:none;font-weight:700}
 #updatebar{
@@ -516,7 +517,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='40';          // لازم يطابق version.txt في الموقع
+var BUILD='41';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -976,7 +977,7 @@ function startListen(){
       if(e.results[i].isFinal) got=true;
     }
     inp.value=said;
-    if(got){ stopRec(); ask(said.trim()); }
+    if(got){ stopRec(); ask(said.trim(), null, null, true); }
   };
   rec.onerror=function(e){
     if(my!==token) return;
@@ -996,7 +997,7 @@ function startListen(){
     if(recWatch){ clearTimeout(recWatch); recWatch=null; }
     var t=(inp.value||'').trim();
     inp.value='';
-    if(t && !got){ ask(t); }
+    if(t && !got){ ask(t, null, null, true); }
     else if(!t){ loop=false; setMode('idle'); }
   };
   try{ rec.start(); }
@@ -1089,6 +1090,56 @@ function isBusy(o){
 
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
+/* الرد بالستريم: أول كلمة تظهر بسرعة بدل ما نستنى الرد كله */
+function streamAnswer(mdl, text, parts, dom, onDelta){
+  var base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':streamGenerateContent?alt=sse';
+  var url=QKEY ? (base+'&key='+encodeURIComponent(key)) : base;
+  var headers=QKEY ? {'Content-Type':'application/json'}
+                   : {'Content-Type':'application/json','x-goog-api-key':key};
+  lastCallUrl='stream '+mdl+' [key '+(QKEY?'in url':'in header')+', len '+String(key||'').length+']';
+  return fetch(url,{method:'POST',headers:headers,body:buildBody(text,parts,dom),cache:'no-store'})
+    .then(function(r){
+      if(!r.ok || !r.body || !r.body.getReader) return {status:r.status, body:''};
+      var reader=r.body.getReader(), dec=new TextDecoder(), buf='', full='';
+      function pump(){
+        return reader.read().then(function(chunk){
+          if(chunk.done) return {status:200, body:'', text:full};
+          buf+=dec.decode(chunk.value,{stream:true});
+          var lines=buf.split('\n'); buf=lines.pop();
+          for(var i=0;i<lines.length;i++){
+            var l=lines[i].trim();
+            if(l.indexOf('data:')!==0) continue;
+            var j=l.slice(5).trim();
+            if(!j || j==='[DONE]') continue;
+            try{
+              var o=JSON.parse(j), t='';
+              var ps=(o.candidates && o.candidates[0] && o.candidates[0].content && o.candidates[0].content.parts)||[];
+              for(var k=0;k<ps.length;k++){ if(ps[k].text && !ps[k].thought) t+=ps[k].text; }
+              if(t){ full+=t; onDelta(full); }
+            }catch(e){}
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+}
+
+/* زر «اسمع الرد» تحت ردود الكتابة — الصوت مش تلقائي هناك */
+function addSpeakBtn(bubble, out){
+  if(!bubble) return;
+  var b=document.createElement('button');
+  b.className='speak';
+  b.textContent='🔊 اسمع الرد';
+  b.onclick=function(){
+    stopSay();
+    var my=++token;
+    speakReply(out, my);
+  };
+  bubble.appendChild(b);
+  chat.scrollTop=chat.scrollHeight;
+}
+
 /* بيرجع {o: الرد, mdl: الموديل اللي ردّ, fallback: true/false} */
 function modelProblem(o){
   if(!o) return true;
@@ -1166,7 +1217,7 @@ function requestGemini(mdl, text, parts, dom, cap0){
   return step(0,cap0||0).then(function(r){ cleanup(); return r; }, function(e){ cleanup(); throw e; });
 }
 
-function ask(text, parts, thumbs){
+function ask(text, parts, thumbs, viaVoice){
   text=(text||'').trim();
   if(!text && !(parts && parts.length)) return;
   if(mode==='think') return;
@@ -1187,50 +1238,54 @@ function ask(text, parts, thumbs){
   inp.value='';
   setMode('think');
   REF_BLOCK='';
-  function finish(out, r, refs){
+  var bubble=null, acc='';
+
+  function span(){
+    if(!bubble) bubble=add('','ai');
+    var sp=bubble.querySelector('span');
+    if(!sp){ sp=document.createElement('span'); bubble.appendChild(sp); }
+    return sp;
+  }
+  function paint(t){
     if(my!==token) return;
-    var bubble=add(out,'ai');
+    acc=t;
+    span().textContent=t;
+    chat.scrollTop=chat.scrollHeight;
+  }
+  function done(out, mdl, refs){
+    if(my!==token) return;
+    span().textContent=out;
     showSources(bubble, out, refs);
     hist.push({role:'user',parts:(parts && parts.length) ? parts : [{text:text}]},{role:'model',parts:[{text:out}]});
     if(hist.length>20) hist=hist.slice(-20);
     saveChat();
-    if(dom && r.mdl!==model) add('السؤال '+(dom==='med'?'الطبي':'الدراسي')+' ده اتجاوب بموديل '+(MODEL_LABEL[r.mdl]||r.mdl)+' عشان يبقى أدق.','tag');
-    speakReply(out, my);
+    if(dom && mdl!==model) add('السؤال '+(dom==='med'?'الطبي':'الدراسي')+' ده اتجاوب بموديل '+(MODEL_LABEL[mdl]||mdl)+' عشان يبقى أدق.','tag');
+    if(viaVoice){ speakReply(out, my); }
+    else { loop=false; setMode('idle'); addSpeakBtn(bubble, out); }
   }
-  var refP=needRefs(text,dom,parts) ? refSearch(text) : Promise.resolve([]);
-  refP.then(function(refs){
-    if(my!==token) return null;
-    REF_BLOCK=refsBlock(refs);
-    return requestGemini(useModel, text, parts, dom).then(function(r){
-      if(parts && r && r.o && r.o.status===400){
-        return requestGemini(useModel, text, snakeParts(parts), dom).then(function(r2){ return r2; });
-      }
-      return r;
-    }).then(function(r){ return {r:r, refs:refs}; });
-  }).then(function(w){
-    if(!w) return;
-    var r=w.r, refs=w.refs;
-    if(my!==token) return;                       /* اتلغى أو اتستبدل */
-    var o=r.o;
-    if(!o || o.status!==200){
-      var code=failCode(o, r.err);
-      noteFail(code, o ? ('HTTP '+o.status+' '+String(o.body||'')) : ((r.err&&(r.err.message||r.err))||'مفيش رد'));
-      diag('فشل ('+code+') '+lastCallUrl, o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,160)) : String((r.err&&(r.err.message||r.err))||'مفيش رد').slice(0,160));
-      if(parts && parts.length && o && (o.status===400 || o.status===404)){
-        add('الموديل اللي مختاره مش قادر يقرا الصور. غيّر الموديل من الترس وجرب تاني.','err');
-      }else if(code==='KEY'){
-        add('المفتاح مرفوض (كود KEY). افتح الترس وحط مفتاح Gemini تاني.','err');
-      }else if(code==='LIMIT'){
-        add('الطلبات كتير على المفتاح المجاني دلوقتي (كود LIMIT). استنى دقيقة وجرب تاني 🙏','err');
-      }else if(code==='TO'){
-        add('الطلب خد وقت طويل ومجاش رد (كود TO). جرب تاني، ولو تكرر جرب تسأل أقصر.','err');
-      }else if(code==='NET' || code==='NET-OFF'){
-        add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
-      }else{
-        add('حصلت مشكلة في الرد (كود '+code+'). جرب تبعته تاني، ولو كررت نفس المشكلة قولي الكود.','err');
-      }
-      loop=false; setMode('idle'); return;
+  function fail(o, err){
+    var code=failCode(o, err);
+    noteFail(code, o ? ('HTTP '+o.status+' '+String(o.body||'')) : String((err&&(err.message||err))||'مفيش رد'));
+    diag('فشل ('+code+') '+lastCallUrl, o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,160)) : String((err&&(err.message||err))||'مفيش رد').slice(0,160));
+    if(parts && parts.length && o && (o.status===400 || o.status===404)){
+      add('الموديل اللي مختاره مش قادر يقرا الصور. غيّر الموديل من الترس وجرب تاني.','err');
+    }else if(code==='KEY'){
+      add('المفتاح مرفوض (كود KEY). افتح الترس وحط مفتاح Gemini تاني.','err');
+    }else if(code==='LIMIT'){
+      add('الطلبات كتير على المفتاح المجاني دلوقتي (كود LIMIT). استنى دقيقة وجرب تاني 🙏','err');
+    }else if(code==='TO'){
+      add('الطلب خد وقت طويل ومجاش رد (كود TO). جرب تاني، ولو تكرر جرب تسأل أقصر.','err');
+    }else if(code==='NET' || code==='NET-OFF'){
+      add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
+    }else{
+      add('حصلت مشكلة في الرد (كود '+code+'). جرب تبعته تاني، ولو كررت نفس المشكلة قولي الكود.','err');
     }
+    loop=false; setMode('idle');
+  }
+  function handle(r, refs){
+    if(my!==token) return;
+    var o=r && r.o;
+    if(!o || o.status!==200){ if(bubble && !acc.trim()){ bubble.remove(); bubble=null; } fail(o, r && r.err); return; }
     var d=null;
     try{ d=JSON.parse(o.body); }catch(e){}
     var out='';
@@ -1239,7 +1294,6 @@ function ask(text, parts, thumbs){
         .map(function(p){ return p.text; }).join('');
     }catch(e){}
     if(!out.trim()){
-      /* موديل تفكير ممكن ياكل ميزانية الرد: محاولة تانية بميزانية أكبر */
       diag('رد فاضي', String(o.body||'').slice(0,160));
       requestGemini(r.mdl, text, parts, dom, 8192).then(function(r2){
         if(my!==token) return;
@@ -1248,20 +1302,36 @@ function ask(text, parts, thumbs){
           out2=r2.o.candidates[0].content.parts.filter(function(p){ return p.text && !p.thought; })
             .map(function(p){ return p.text; }).join('');
         }catch(e){}
-        if(out2.trim()){ finish(out2, r2, refs); }
-        else { add('الرد طلع فاضي المرة دي. جرب تسأل بصيغة أقصر شوية 🙏','err'); loop=false; setMode('idle'); }
-      }, function(){ add('الرد طلع فاضي المرة دي. جرب تاني 🙏','err'); loop=false; setMode('idle'); });
+        if(out2.trim()){ done(out2, r2.mdl, refs); }
+        else { if(bubble){ bubble.remove(); bubble=null; } add('الرد طلع فاضي المرة دي. جرب تسأل بصيغة أقصر شوية 🙏','err'); loop=false; setMode('idle'); }
+      }, function(){ if(bubble){ bubble.remove(); bubble=null; } add('الرد طلع فاضي المرة دي. جرب تاني 🙏','err'); loop=false; setMode('idle'); });
       return;
     }
-    finish(out, r, refs);
+    done(out, r.mdl, refs);
+  }
+
+  var refP=needRefs(text,dom,parts) ? refSearch(text) : Promise.resolve([]);
+  refP.then(function(refs){
+    if(my!==token) return;
+    REF_BLOCK=refsBlock(refs);
+    /* الأول بنجرب الستريم: الكلام يظهر وهو بيتولد بدل ما يستنى الرد كله */
+    return streamAnswer(useModel, text, parts, dom, paint).then(function(res){
+      if(my!==token) return;
+      if(res && res.status===200 && acc.trim()){ done(acc, useModel, refs); return; }
+      if(bubble && !acc.trim()){ bubble.remove(); bubble=null; }
+      acc='';
+      return requestGemini(useModel, text, parts, dom).then(function(r){
+        if(parts && r && r.o && r.o.status===400){
+          return requestGemini(useModel, text, snakeParts(parts), dom);
+        }
+        return r;
+      }).then(function(r){ handle(r, refs); });
+    });
   }).catch(function(e){
     if(my!==token) return;
-    if(isAbort(e) && userStop) return;            /* إلغاء مقصود منه */
-    var code=failCode(null,e);
-    noteFail(code, (e && e.message)||e);
-    diag('فشل ('+code+') '+lastCallUrl, String((e && e.message)||e).slice(0,160));
-    add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
-    loop=false; setMode('idle');
+    if(isAbort(e) && userStop) return;
+    if(bubble && !acc.trim()){ bubble.remove(); bubble=null; }
+    fail(null, e);
   });
 }
 
@@ -1467,7 +1537,7 @@ function saveChat(){
       .map(function(n){
         var th=Array.prototype.slice.call(n.querySelectorAll('.shots img')).map(function(i){ return i.src; });
         var cl=n.cloneNode(true);
-        Array.prototype.slice.call(cl.querySelectorAll('.srcs')).forEach(function(x){ x.remove(); });
+        Array.prototype.slice.call(cl.querySelectorAll('.srcs,.speak')).forEach(function(x){ x.remove(); });
         return {cls:n.className.replace('msg ',''), text:cl.textContent, thumbs:th};
       });
     /* نحفظ مصغرات آخر 8 رسايل بس عشان الحجم */
