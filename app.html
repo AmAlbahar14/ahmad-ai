@@ -303,7 +303,14 @@ var model=localStorage.getItem(M)||'gemini-3.8-flash';
 var voiceOn=localStorage.getItem(V)!=='0';
 var MODEL_LABEL={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen'};
 var FALLBACK_MODEL='gemini-3.5-flash-lite';
-var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت. ممنوع أي تنسيق أو ماركداون أو إيموجي.';
+var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك في العادي قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت، ولو السؤال محتاج شرح أو تفاصيل خد المساحة اللي تكفي بس بجمل قصيرة. ممنوع أي تنسيق أو ماركداون أو إيموجي.';
+var SYSTEM_ACC='\n\nقواعد الدقة والعمق في كل إجابة:\n'+
+'١) ممنوع تخترع معلومة أو رقم أو اسم أو مصدر. لو مش متأكد قول "مش متأكد" واذكر اللي متأكد منه بس.\n'+
+'٢) لو المعلومة ممكن تكون اتغيرت (سعر، مواعيد، إصدار، قانون، إحصائية) قول إنه لازم يتأكد من مصدر حديث.\n'+
+'٣) ابدأ بأهم نقطة، بعدين التفاصيل اللي تفرق فعلاً، من غير حشو ولا تكرار.\n'+
+'٤) في المواضيع اللي فيها كذا رأي، اذكر الرأي الأشهر والاختلاف في سطر.\n'+
+'٥) لو السؤال واسع أو ناقص، اسأل سؤال توضيحي واحد قصير بدل ما تخمن.\n'+
+'٦) متخليش الرد طويل لمجرد إنه طويل: خد المساحة اللي السؤال محتاجها بس.';
 
 /* الموديل الأقوى المتاح على الباقة المجانية */
 var STRONG_MODEL='gemini-3.8-flash';
@@ -344,15 +351,15 @@ function detectDomain(t){
 }
 
 function systemFor(dom){
-  if(dom==='med') return SYSTEM+SYSTEM_MED;
-  if(dom==='study') return SYSTEM+SYSTEM_STUDY;
-  return SYSTEM;
+  if(dom==='med') return SYSTEM+SYSTEM_ACC+SYSTEM_MED;
+  if(dom==='study') return SYSTEM+SYSTEM_ACC+SYSTEM_STUDY;
+  return SYSTEM+SYSTEM_ACC;
 }
 
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='34';          // لازم يطابق version.txt في الموقع
+var BUILD='35';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
