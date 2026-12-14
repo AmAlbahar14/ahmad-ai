@@ -292,6 +292,8 @@ main:not(:has(.msg:not(.notice))) .msg.notice{position:absolute;left:14px;right:
     <div class="note" id="installnote">—</div>
     <button class="no" id="fresh" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">شوف تحديث جديد</button>
     <div class="note" id="vnote">—</div>
+    <button class="no" id="copydiag" style="width:100%;margin-top:8px;padding:12px;border-radius:12px;font-weight:700">نسخ تفاصيل آخر خطأ</button>
+    <div class="note" id="diagfull" style="white-space:pre-wrap;direction:ltr;text-align:left">—</div>
     <div class="row"><button class="ok" id="save">حفظ</button><button class="no" id="close">إغلاق</button></div>
     <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div>
   </div>
@@ -514,7 +516,7 @@ function showSources(bubble, answer, refs){
 /* ============================================================
    2) الحالة والشاشة
    ============================================================ */
-var BUILD='39';          // لازم يطابق version.txt في الموقع
+var BUILD='40';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var orb=document.getElementById('orb');
 var stateEl=document.getElementById('state');
@@ -1030,6 +1032,15 @@ function snakeParts(parts){
 var QKEY=(localStorage.getItem('ahmad_keymode')==='q');
 var userStop=false;
 var lastCallUrl='';
+var lastFail={code:'',url:'',raw:'',at:''};
+function noteFail(code, raw){
+  lastFail={code:code, url:lastCallUrl, raw:String(raw||'').slice(0,300), at:new Date().toLocaleString('ar-EG')};
+  var el=document.getElementById('diagfull');
+  if(el) el.textContent=failText();
+}
+function failText(){
+  return 'نسخة '+BUILD+'\nكود: '+(lastFail.code||'—')+'\nالوقت: '+(lastFail.at||'—')+'\nالطلب: '+(lastFail.url||'—')+'\nالتفاصيل: '+(lastFail.raw||'—')+'\nمفتاح: '+((keyProblem(key)||'سليم')+' طول '+String(key||'').length);
+}
 function keyProblem(k){
   if(!k) return 'missing';
   if(/[^\x20-\x7E]/.test(k)) return 'chars';        /* حرف مش إنجليزي أو مسافة غريبة */
@@ -1203,6 +1214,7 @@ function ask(text, parts, thumbs){
     var o=r.o;
     if(!o || o.status!==200){
       var code=failCode(o, r.err);
+      noteFail(code, o ? ('HTTP '+o.status+' '+String(o.body||'')) : ((r.err&&(r.err.message||r.err))||'مفيش رد'));
       diag('فشل ('+code+') '+lastCallUrl, o ? ('HTTP '+o.status+' '+String(o.body||'').slice(0,160)) : String((r.err&&(r.err.message||r.err))||'مفيش رد').slice(0,160));
       if(parts && parts.length && o && (o.status===400 || o.status===404)){
         add('الموديل اللي مختاره مش قادر يقرا الصور. غيّر الموديل من الترس وجرب تاني.','err');
@@ -1246,6 +1258,7 @@ function ask(text, parts, thumbs){
     if(my!==token) return;
     if(isAbort(e) && userStop) return;            /* إلغاء مقصود منه */
     var code=failCode(null,e);
+    noteFail(code, (e && e.message)||e);
     diag('فشل ('+code+') '+lastCallUrl, String((e && e.message)||e).slice(0,160));
     add('مش قادر أوصل لسيرفر جوجل من التليفون (كود '+code+'). دي مشكلة اتصال مش مشكلة في التطبيق: جرب الواي فاي، ولو مش نافع اقفل الـ VPN أو الـ Private DNS، وبعدين جرب تاني 🙏','err');
     loop=false; setMode('idle');
@@ -1662,6 +1675,15 @@ function hardRefresh(){
   setTimeout(go, 6000);
 }
 document.getElementById('fresh').onclick=hardRefresh;
+document.getElementById('copydiag').onclick=function(){
+  var t=failText();
+  var el=document.getElementById('diagfull');
+  if(el) el.textContent=t;
+  function done(ok){ var b=document.getElementById('copydiag'); if(b) b.textContent=ok?'اتنسخ ✅':'التفاصيل تحت — اعمل سكرين شوت'; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ done(true); }, function(){ done(false); });
+  } else done(false);
+};
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('focus', function(){ checkUpdate(); });
 window.addEventListener('pageshow', function(){ checkUpdate(); });
