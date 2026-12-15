@@ -91,7 +91,7 @@ if(typeof chatMode!=='undefined' && chatMode && MODE_LINE[chatMode]){
 base+=MODE_LINE[chatMode];
 if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+'.';
 }
-try{ if(window.__camLive&&window.__camLive()) base+='\nمع السؤال في صورة من الكاميرا: اتكلم عن اللي فيها بالتحديد. لو سأل عن لبسه قيّم القطعة واللون والقصة والمقاس على اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
+try{ if(window.__camLive&&window.__camLive()) base+='\nمع السؤال في صورة من الكاميرا: استخدم الصورة بس لو السؤال محتاجها، وما تتكلمش عن شكله ولا لبسه ولا المكان من نفسك، وما تقيّمش حد من غير ما يسأل. لو هو سأل عن لبسه، قيّم القطعة واللون والقصة والمقاس على اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
 }
 var refSeen={};
 function jget(url,ms){
@@ -200,7 +200,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='73';          // لازم يطابق version.txt في الموقع
+var BUILD='74';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -227,6 +227,9 @@ stateEl.textContent=(m==='idle')?'':(TEXT[m]||'');
 orb.className=(m==='idle')?'':m;
 if(vorb) vorb.className=(m==='idle')?'':m;
 if(vstateEl) vstateEl.textContent=(m==='idle')?'دوس على المايك واتكلم':(TEXT[m]||'');
+var seeStateEl=document.getElementById('seestate'), seeFaceEl=document.getElementById('seeface');
+if(seeStateEl) seeStateEl.textContent=(m==='idle')?'':(TEXT[m]||'');
+if(seeFaceEl) seeFaceEl.className=(m==='idle')?'':m;
 document.body.classList.toggle('active', m!=='idle');
 }
 function renderRich(el, text){
@@ -1380,7 +1383,7 @@ navigator.clipboard.writeText(t).then(function(){ done(true); }, function(){ don
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('focus', function(){ checkUpdate(); });
 window.addEventListener('pageshow', function(){ checkUpdate(); });
-var SCREENS=['s-home','s-chat','s-voice','s-convs','s-favs','s-stats','s-account','s-pro'];
+var SCREENS=['s-home','s-chat','s-voice','s-see','s-convs','s-favs','s-stats','s-account','s-pro'];
 var surface='home';
 function go(id){
 SCREENS.forEach(function(x){ var e=document.getElementById(x); if(e) e.classList.toggle('on', x===id); });
