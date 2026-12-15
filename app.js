@@ -200,7 +200,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='70';          // لازم يطابق version.txt في الموقع
+var BUILD='71';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -307,35 +307,33 @@ try{ synth && synth.cancel(); }catch(e){}
 curUtter=null;
 }
 function browserSpeak(clean, my, isPrimary){
-var u=new SpeechSynthesisUtterance(clean);
-u.lang=(bestVoice && bestVoice.lang) || 'ar-EG';
-if(bestVoice) u.voice=bestVoice;
-u.rate=1.02;      // طبيعي مش سريع
-u.pitch=1.0;
-u.volume=1;
-var done=false;
-function fin(){
-if(done) return;
-done=true;
-if(speakWatch){ clearTimeout(speakWatch); speakWatch=null; }
-if(my!==token) return;
-afterSpeak(my);
+var txt=String(clean).replace(/\s+/g,' ').trim();
+var bits=txt.split(/(?<=[.!?؟،؛:])\s+/).filter(Boolean);
+var chunks=[], buf='';
+bits.forEach(function(b){ if(buf && (buf+' '+b).length>110){ chunks.push(buf); buf=b; } else { buf=buf?buf+' '+b:b; } });
+if(buf) chunks.push(buf);
+if(!chunks.length) chunks=[txt];
+var done=false, idx=0;
+function fin(){ if(done) return; done=true; if(speakWatch){ clearTimeout(speakWatch); speakWatch=null; } if(my!==token) return; afterSpeak(my); }
+function next(){
+  if(done) return;
+  if(idx>=chunks.length){ fin(); return; }
+  var u=new SpeechSynthesisUtterance(chunks[idx++]);
+  u.lang=(bestVoice && bestVoice.lang) || 'ar-EG';
+  if(bestVoice) u.voice=bestVoice;
+  u.rate=0.97; u.pitch=1.02; u.volume=1;
+  u.onstart=function(){ if(idx===1 && isPrimary) diag('صوت المتصفح',''); };
+  u.onend=function(){ if(done) return; setTimeout(next,70); };
+  u.onerror=function(e){
+    var err=(e && e.error) || '';
+    if(err==='interrupted' || err==='canceled' || err==='aborted'){ done=true; if(speakWatch){ clearTimeout(speakWatch); speakWatch=null; } return; }
+    if(isPrimary) diag('صوت المتصفح', err);
+    if(idx<chunks.length){ setTimeout(next,60); return; }
+    fin();
+  };
+  curUtter=u; synth.speak(u);
 }
-u.onstart=function(){ if(isPrimary) diag('صوت المتصفح',''); };
-u.onend=fin;
-u.onerror=function(e){
-var err=(e && e.error) || '';
-if(err==='interrupted' || err==='canceled' || err==='aborted'){ done=true; if(speakWatch){clearTimeout(speakWatch); speakWatch=null;} return; }
-if(isPrimary) diag('صوت المتصفح', 'خطأ: '+err);
-fin();
-};
-speakWatch=setTimeout(fin, Math.max(5000, Math.round(clean.length*95)+5000));
-curUtter=u;
-try{
-if(synth.paused) synth.resume();
-synth.speak(u);
-if(isPrimary) diag('صوت المتصفح','');
-}catch(e){ if(isPrimary) diag('صوت المتصفح','مش قادر أتكلم'); fin(); }
+next();
 }
 var ENGINE_KEY='ahmad_voice_engine', TTS_KEY='ahmad_tts_model';
 var ENGINE_MIGRATED='ahmad_voice_engine_v2';
