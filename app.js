@@ -99,10 +99,7 @@ if(CUR_SRC==='chat' && chatMode && MODE_LINE[chatMode]){
 base+=MODE_LINE[chatMode];
 if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+(trSrc()?(' — ولغة النص الأصلي: '+trSrc()):' — اكتشف لغة النص بنفسك')+'.';
 }
-try{ if(hasImage) var _q=String(askText||'');
-var _askLook=/(لبس|هدوم|لابس|لايس|شكل|شكلي|ستايل|قميص|تيشيرت|بنطلون|جاكيت|جزمه|جزمة|كوتشي|لون|الوان|ألوان|مقاس|شعري|شعر|دقني|لحيتي|وزني|جسمي|هيئتي|منظري)/.test(_q);
-base+='\nمع السؤال في الكاميرا صورة. القاعدة الأساسية: لو هو سلّم بس، رد بتحية قصيرة جداً. لو سأل سؤال أو طلب حاجة، ارد على السؤال أو الطلب نفسه على طول، من غير تحية ولا مقدمة ولا كلام عن الصورة. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تذكر الكاميرا أو الصورة أو إنك شايف حاجة، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.';
-if(_askLook) base+='\nهو سأل عن شكله أو هدومه، فقيّم القطعة واللون والقصة والمقاس من اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
+try{ if(hasImage) base+='\nمع رسالته في الكاميرا صورة. القاعدة: ارد على اللي سأله أو طلبه هو بس، على طول ومن غير مقدمة. ممنوع منعاً باتاً تقييم أو وصف شكله أو هدومه أو المكان، وممنوع تدّي رأي أو نصيحة ستايل أو أي درجة أو تقييم، إلا لو سؤال رسالته هو نفسه عن شكله أو هدومه؛ ساعتها ارد على سؤاله بالظبط في سطر واحد، من غير درجة ولا اقتراحات زيادة. ممنوع تذكر الكاميرا أو الصورة أو إنك شايف حاجة.'; }catch(e){} return base+REF_BLOCK;
 }
 var refSeen={};
 function jget(url,ms){
@@ -211,7 +208,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='84';          // لازم يطابق version.txt في الموقع
+var BUILD='86';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
  {b:84,t:'الإعدادات اتقسمت أقسام، المحادثات بقى فيها بحث وحذف وإعادة تسمية، معاينة الصورة قبل الإرسال، اختيار لغتين في الترجمة، الكود في الردود بيتنسق، ورسائل الأخطاء بقت بكلام بسيط.'},
@@ -701,7 +698,7 @@ toBrowser((e && (e.detail || e.message)) || 'خطأ');
 }
 function afterSpeak(my){
 if(my!==token) return;
-if(loop && voiceOn){ startListen(); }
+if(loop && voiceOn){ startListen(micSrc); }
 else { loop=false; setMode('idle'); }
 }
 function stopRec(){
@@ -709,8 +706,15 @@ if(recWatch){ clearTimeout(recWatch); recWatch=null; }
 if(rec && recActive){ try{ rec.abort(); }catch(e){} }
 recActive=false;
 }
-function startListen(chatMic){
-micChat=!!chatMic;
+var micSrc='voice';
+function startListen(src){
+micSrc=(src==='chat')?'chat':(src==='call'?'call':'voice');
+var micChat=(micSrc==='chat');
+function sendUtterance(t){
+var parts=(micSrc==='call' && window.__seePart) ? window.__seePart() : null;
+ask(t, parts, null, micChat?false:true);
+}
+
 if(appOff(MIC_OFF)){ loop=false; setMode('idle'); add('المايك مقفول من إعدادات التطبيق. افتحه من «الأذونات والصور» وارجع جرّب تاني.','err'); try{ if(window.__endSeeSession) window.__endSeeSession(); }catch(e){} return; }
 var SR=window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!SR){
@@ -743,7 +747,7 @@ said+=e.results[i][0].transcript;
 if(e.results[i].isFinal) got=true;
 }
 inp.value=said;
-if(got){ stopRec(); ask(said.trim(), (window.__seePart?window.__seePart():null), null, !micChat); }
+if(got){ stopRec(); sendUtterance(said.trim()); }
 };
 rec.onerror=function(e){
 if(my!==token) return;
@@ -764,7 +768,7 @@ recActive=false;
 if(recWatch){ clearTimeout(recWatch); recWatch=null; }
 var t=(inp.value||'').trim();
 inp.value='';
-if(t && !got){ ask(t, (window.__seePart?window.__seePart():null), null, !micChat); }
+if(t && !got){ sendUtterance(t); }
 else if(!t){ loop=false; setMode('idle'); }
 };
 try{ rec.start(); }
@@ -1480,7 +1484,8 @@ function sendNow(){
 try{ if(window.__camLive&&window.__camLive()&&!photos.length){ var fr=window.__camFrame(); if(fr){ photos.push({mime:'image/jpeg',b64:fr.split(',')[1],full:fr,url:fr}); renderAttach(); } } }catch(e){}
 var t=(inp.value||'').trim();
 if(!t && !photos.length) return;
-var txt=t || 'شوف الصور دي وقولي إيه اللي فيها.';
+if(!t){ add('اكتب أو قول عايز إيه في الصورة، وأنا أرد على سؤالك بس.','err'); try{ inp.focus(); }catch(e){} return; }
+var txt=t;
 var parts=null, thumbs=null;
 if(photos.length){
 parts=[{text:txt}];
@@ -1930,12 +1935,20 @@ document.getElementById('convs').onclick=function(){ go('s-convs'); };
 document.getElementById('pro').onclick=function(){ go('s-pro'); };
 document.getElementById('proback').onclick=function(){ go('s-home'); };
 document.getElementById('welcome').onclick=function(){ try{ setTile(''); window.__curKind=null; }catch(e){} go('s-chat'); setTimeout(function(){ try{ inp.focus(); }catch(e){} },120); };
-document.getElementById('voicebar').onclick=function(){ try{ if(window.__newVoice) window.__newVoice(); }catch(e){} go('s-voice'); setTimeout(function(){ startListen(); },150); };
-orb.onclick=function(){ try{ if(window.__newVoice) window.__newVoice(); }catch(e){} go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay(); loop=true; startListen(); return; } if(mode==='listen'){ stopAll(); return; } loop=true; startListen(); };
+document.getElementById('voicebar').onclick=function(){ try{ if(window.__newVoice) window.__newVoice(); }catch(e){} go('s-voice'); setTimeout(function(){ startListen('voice'); },150); };
+orb.onclick=function(){ try{ if(window.__newVoice) window.__newVoice(); }catch(e){} go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay(); loop=true; startListen('voice'); return; } if(mode==='listen'){ stopAll(); return; } loop=true; startListen('voice'); };
 var qmicEl=document.getElementById('qmic');
-if(qmicEl) qmicEl.onclick=function(){ primeAudio(); if(mode==='listen'){ stopAll(); return; } startListen(true); };
-vorb.onclick=function(){ go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay(); loop=true; startListen(); return; } if(mode==='listen'){ stopAll(); return; } loop=true; startListen(); };
+if(qmicEl) qmicEl.onclick=function(){ primeAudio(); if(mode==='listen'){ stopAll(); return; } startListen('chat'); };
+vorb.onclick=function(){ go('s-voice'); primeAudio(); if(mode==='speak'){ stopSay(); loop=true; startListen('voice'); return; } if(mode==='listen'){ stopAll(); return; } loop=true; startListen('voice'); };
 go('s-home');
+(function(){
+var w=document.getElementById('welc'); if(!w) return;
+if(/[?&]nowelc=1/.test(String(location.search))){ try{ w.remove(); }catch(e){} return; }
+try{ if(sessionStorage.getItem('welc_seen')){ w.remove(); return; } sessionStorage.setItem('welc_seen','1'); }catch(e){}
+var t=setTimeout(hide,1250);
+function hide(){ clearTimeout(t); if(!w || w.classList.contains('out')) return; w.classList.add('out'); setTimeout(function(){ try{ w.remove(); }catch(e){} },420); }
+w.onclick=hide;
+})();
 var ICONS={
 crown:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ff5f6d" stroke-width="1.7"><path d="M3 17l2-9 4.5 4L12 6l2.5 6L19 8l2 9z" stroke-linejoin="round"/><path d="M3 19h18"/></svg>',
 gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f6f2f3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M19.5 14.4a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.11a1.7 1.7 0 00-1.1-1.56 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.11a1.7 1.7 0 001.56-1.1 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9.1A1.7 1.7 0 0010.13 4.5V4a2 2 0 114 0v.11a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87v.08A1.7 1.7 0 0020.5 11H21a2 2 0 110 4h-.11a1.7 1.7 0 00-1.39 1.4z"/></svg>',
