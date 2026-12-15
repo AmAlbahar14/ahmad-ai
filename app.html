@@ -11,7 +11,10 @@
 <div class="sect"><div class="sect-h">🔊 الصوت</div>
 <label for="eng">نوع الصوت</label><select id="eng"><option value="browser">صوت المتصفح</option><option value="gemini">صوت واقعي (Gemini)</option><option value="elevenlabs">صوت ElevenLabs</option></select>
 <button class="no" id="ttstest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار الصوت الواقعي</button><div class="note" id="ttsout"></div>
-<label for="elkey" style="margin-top:14px">مفتاح ElevenLabs (اختياري)</label><input id="elkey" type="password" placeholder="sk_..." dir="ltr" style="direction:ltr;text-align:left">
+<label for="elkey" style="margin-top:14px">مفتاح ElevenLabs (اختياري)</label><input id="elkey" type="password" placeholder="sk_..." dir="ltr" style="direction:ltr;text-align:left" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div class="note" id="elkeystate" style="margin-top:6px">—</div>
+<button class="no" id="elpaste" style="width:100%;margin-top:6px;padding:10px;border-radius:12px;font-weight:700;font-size:13px">لزق من الحافظة</button>
+<button class="no" id="elclear" style="width:100%;margin-top:6px;padding:10px;border-radius:12px;font-weight:700;font-size:13px">امسح مفتاح ElevenLabs من الجهاز</button>
 <div class="note">ده مفتاح تاني خالص غير مفتاح Gemini اللي فوق. مفتاح Gemini بيشغّل الردود، ومفتاح ElevenLabs بيشغّل الصوت بس. لو مش حاططه، أو الخدمة وقعت، التطبيق بيرجع يكلم بصوت تليفونك. المفتاح بيتحفظ في متصفحك بس ومش بيتبعت لحد غير الخدمة نفسها.</div>
 <button class="no" id="eltest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار مفتاح ElevenLabs</button><div class="note" id="elout"></div>
 <button class="no" id="elcopy" style="width:100%;margin-top:6px;padding:10px;border-radius:12px;font-weight:700;font-size:13px">نسخ تفاصيل الاختبار</button>

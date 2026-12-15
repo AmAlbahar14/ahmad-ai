@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='89';          // لازم يطابق version.txt في الموقع
+var BUILD='90';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:90,t:'مفتاح ElevenLabs بقى ليه حالة ظاهرة تحت الخانة: بيقول المحفوظ طوله كام وشكله إيه، ولو المتصفح رفض يحفظ بيقول السبب ومساحة التطبيق. وزرارين: لزق من الحافظة، وامسح المفتاح من الجهاز. والاختبار بقى بيحفظ اللي في الخانة الأول وبعدين يختبره.'},
  {b:89,t:'اختبار مفتاح ElevenLabs بقى يقول الحقيقة: تحت الجملة العربية بيظهر رد الخدمة نفسه (HTTP وكود الخطأ ورسالتها) وشكل المفتاح اللي إنت حاطه، ومشكلة الشبكة بقت منفصلة عن رفض المفتاح. وزرار نسخ تفاصيل الاختبار.'},
  {b:88,t:'صوت ElevenLabs اختياري بمفتاح لوحده: تسمع عينات الأصوات من «حسابي» قبل ما تختار، وتشوف استخدمت كام حرف من رصيدك. لو مفيش مفتاح أو الخدمة وقعت أو الحروف خلصت، بيرجع لصوت تليفونك ويقولك ليه.'},
  {b:84,t:'الإعدادات اتقسمت أقسام، المحادثات بقى فيها بحث وحذف وإعادة تسمية، معاينة الصورة قبل الإرسال، اختيار لغتين في الترجمة، الكود في الردود بيتنسق، ورسائل الأخطاء بقت بكلام بسيط.'},
@@ -485,6 +486,34 @@ if(post) h['Content-Type']='application/json';
 return h;
 }
 var elKeyState='', elLastDetail='';
+var elSaveErr='';
+function elStoreSizeKB(){
+var n=0;
+try{ for(var i=0;i<localStorage.length;i++){ var kk=localStorage.key(i); n+=(kk||'').length+String(localStorage.getItem(kk)||'').length; } }catch(e){}
+return Math.round(n*2/1024);
+}
+function elSaveKey(v){
+var out={ok:false, stored:'', err:''};
+try{
+if(!v){ localStorage.removeItem(EL_KEY); out.ok=true; return out; }
+localStorage.setItem(EL_KEY, v);
+}catch(e){ out.err=((e && e.name)||'Error')+': '+String((e && e.message)||'').slice(0,80); return out; }
+out.stored=elKey();
+out.ok=(out.stored===v);
+if(!out.ok) out.err='اللي اتحفظ مش زي اللي كتبته (كتبت '+v.length+' واتحفظ '+out.stored.length+')';
+return out;
+}
+function elKeyStatusText(){
+var k=elKey(), sh=elShape(k);
+if(elSaveErr) return elSaveErr;
+if(!k) return 'مفيش مفتاح محفوظ على الجهاز.';
+if(sh.length) return 'المحفوظ: '+k.length+' حرف\nشكله مش مظبوط: '+sh.join('، ')+(k.length<=120?('\nأول حروفه: '+k.slice(0,20)):'');
+return 'المحفوظ: '+k.length+' حرف · '+elMask(k)+' — شكله سليم.';
+}
+function elPaintKeyState(){
+var d=document.getElementById('elkeystate');
+if(d){ d.textContent=elKeyStatusText()+'\nمساحة التطبيق في المتصفح '+elStoreSizeKB()+' كيلو بايت'; d.style.whiteSpace='pre-wrap'; }
+}
 function elMask(k){
 if(!k) return '—';
 if(k.length<=12) return k;
@@ -1492,7 +1521,9 @@ function openSheet(){
 document.getElementById('key').value=key;
 document.getElementById('mdl').value=model;
 document.getElementById('eng').value=engine;
-var _ek=document.getElementById('elkey'); if(_ek) _ek.value=elKey();
+var _ek=document.getElementById('elkey');
+if(_ek && !elSaveErr) _ek.value=elKey();
+elPaintKeyState();
 var dg=document.getElementById('diag'); if(dg) dg.textContent='آخر رد: '+lastDiag;
 var _cl=document.getElementById('calllog'); if(_cl) _cl.textContent=callLogText();
 updateInstall();
@@ -1504,11 +1535,18 @@ document.getElementById('save').onclick=function(){
 key=document.getElementById('key').value.trim();
 model=document.getElementById('mdl').value;
 engine=document.getElementById('eng').value;
-localStorage.setItem(K,key);
-localStorage.setItem(M,model);
-localStorage.setItem(ENGINE_KEY,engine);
+var _storeErr='';
+function _put(k,v){ try{ localStorage.setItem(k,v); }catch(e){ _storeErr=((e && e.name)||'Error')+': '+String((e && e.message)||'').slice(0,60); } }
+_put(K,key); _put(M,model); _put(ENGINE_KEY,engine);
+if(_storeErr){ elSaveErr='المتصفح رفض يحفظ الإعدادات ('+_storeErr+'). مساحة التطبيق '+elStoreSizeKB()+' كيلو بايت — امسح محادثة فيها صور قديمة وجرب تاني.'; try{ add(elSaveErr,'err'); }catch(e){} }
 var _elk=document.getElementById('elkey');
-if(_elk){ try{ localStorage.setItem(EL_KEY, _elk.value.trim()); }catch(e){} }
+if(_elk){
+var _v=_elk.value.trim();
+var _r=elSaveKey(_v);
+if(_r.ok){ elSaveErr=''; if(!_v){ elKeyState='nokey'; elUsage=null; elUsageErr=''; } }
+else { elSaveErr='الحفظ فشل: '+_r.err; try{ add(elSaveErr,'err'); }catch(e){} }
+elPaintKeyState();
+}
 if(engine==='elevenlabs' || elKey()){ elFetchVoices().then(function(){ return elFetchUsage(); },function(){ return null; }).then(function(){ try{ renderAccount(); }catch(e){} }); }
 if(engine!=='browser' && key) findTtsModel();
 if(key) fetchModelIds();
@@ -1565,7 +1603,17 @@ l2.textContent=d; out.appendChild(l2);
 }
 elLastDetail=d||'';
 };
-if(!elKey()){ elKeyState='nokey'; elUsageErr=''; elLastDetail=''; say('مفيش مفتاح ElevenLabs محفوظ. اكتبه في الخانة اللي فوق واضغط حفظ الأول.'); return; }
+var _f=document.getElementById('elkey');
+var _fv=_f ? _f.value.trim() : '';
+if(_fv && _fv!==elKey()){
+var _wr=elSaveKey(_fv);
+elPaintKeyState();
+if(!_wr.ok){
+say('مقدرتش أحفظ اللي في الخانة، فمش هختبر حاجة قديمة. السبب: '+_wr.err+'. مساحة التطبيق دلوقتي '+elStoreSizeKB()+' كيلو بايت.', 'save failed: '+_wr.err+' · storage '+elStoreSizeKB()+' KB');
+return;
+}
+}
+if(!elKey()){ elKeyState='nokey'; elUsageErr=''; elLastDetail=''; elPaintKeyState(); say('الخانة فاضية ومفيش مفتاح محفوظ. الصق المفتاح واضغط حفظ الأول.'); return; }
 say('بجرب المفتاح…');
 elProbe().then(function(p){
 var line=elDetailLine(p);
@@ -1584,6 +1632,34 @@ try{ renderAccount(); }catch(e){}
 say('الاختبار نفسه وقع. جرب تاني.', 'probe failed');
 });
 };
+var _elp=document.getElementById('elpaste');
+if(_elp) _elp.onclick=function(){
+var f=document.getElementById('elkey');
+function put(t){
+if(!f) return;
+f.value=String(t||'').trim();
+elSaveErr='';
+elPaintKeyState();
+try{ add('اللي في الحافظة بقى في الخانة: '+f.value.length+' حرف. دوس حفظ أو اختبر المفتاح.','tag'); }catch(e){}
+}
+try{
+if(navigator.clipboard && navigator.clipboard.readText){
+navigator.clipboard.readText().then(put,function(){ if(f) f.focus(); try{ add('المتصفح مش سامحلي أقرا الحافظة. دوس في الخانة واختار «لزق».','err'); }catch(e){} });
+} else { if(f) f.focus(); }
+}catch(e){ if(f) f.focus(); }
+};
+var _elx=document.getElementById('elclear');
+if(_elx) _elx.onclick=function(){
+var r=elSaveKey('');
+try{ localStorage.removeItem(EL_USAGE); localStorage.removeItem(EL_VOICES); }catch(e){}
+elUsage=null; elUsageErr=''; elKeyState='nokey'; elVoices=[]; elLastDetail=''; elSaveErr='';
+var f=document.getElementById('elkey'); if(f) f.value='';
+elPaintKeyState();
+try{ renderAccount(); }catch(e){}
+try{ add(r.ok?'اتمسح مفتاح ElevenLabs من الجهاز. الصق مفتاح جديد واختبره.':('مقدرتش أمسح: '+r.err),'tag'); }catch(e){}
+};
+var _elkIn=document.getElementById('elkey');
+if(_elkIn) _elkIn.addEventListener('input',function(){ elSaveErr=''; elPaintKeyState(); });
 var _elc=document.getElementById('elcopy');
 if(_elc) _elc.onclick=function(){
 var t=elLastDetail||'';
