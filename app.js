@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='92';          // لازم يطابق version.txt في الموقع
+var BUILD='93';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:93,t:'عينة عربي لكل صوت في قايمة ElevenLabs: بتتعمل بمفتاحك بنفس الجملة، وبتاخد 39 حرف مرة واحدة لكل صوت وبتتحفظ على جهازك. الصوت المختار بقى فوق القايمة بعينته، والأصوات اللي مش في خطتك بتظهر معلّمة قبل ما تدوس.'},
  {b:92,t:'التحديث بقى بينزل لوحده: التطبيق بيشوف النسخة الجديدة ويجيبها ويغيّر نفسه من غير ما تدوس حاجة، وزرار التحديث بقى بيمسح الكاش كله. قبل كده كان بيحدّث الصفحة ويسيب الجافاسكريبت القديم في الكاش، عشان كده كان بيفضل على النسخة القديمة.'},
  {b:91,t:'روابط مباشرة: app.html#voices بتوديك على طول لقايمة أصوات ElevenLabs مفتوحة، وapp.html#keys بتفتح الإعدادات على خانة مفتاح ElevenLabs. أي رابط تاني بيفتح التطبيق عادي من الأول.'},
  {b:90,t:'مفتاح ElevenLabs بقى ليه حالة ظاهرة تحت الخانة: بيقول المحفوظ طوله كام وشكله إيه، ولو المتصفح رفض يحفظ بيقول السبب ومساحة التطبيق. وزرارين: لزق من الحافظة، وامسح المفتاح من الجهاز. والاختبار بقى بيحفظ اللي في الخانة الأول وبعدين يختبره.'},
@@ -621,7 +622,7 @@ var lb=v.labels||{}, vv=v.verified_languages||[], ar=false;
 if(/^ar/i.test(String(lb.language||''))) ar=true;
 for(var i=0;i<vv.length;i++){ if(vv[i] && /^ar/i.test(String(vv[i].language||''))) ar=true; }
 return {voice_id:v.voice_id, name:v.name||v.voice_id, category:v.category||'', preview_url:v.preview_url||'',
-gender:String(lb.gender||''), accent:String(lb.accent||''), ar:ar};
+gender:String(lb.gender||''), accent:String(lb.accent||''), ar:ar, tiers:(v.available_for_tiers||[])};
 });
 try{ localStorage.setItem(EL_VOICES, JSON.stringify(elVoices)); }catch(e){}
 return elVoices;
@@ -643,6 +644,53 @@ return elUsage;
 elKeyState=(r.code==='missing_permissions')?'perms':((r.http===401)?'bad':'http');
 elUsageErr=elSentence({kind:elKeyState, steps:p.steps});
 return null;
+});
+}
+var EL_SAMPLE='أهلاً يا أحمد، أنا معاك. تحب نبدأ بإيه؟';
+var EL_VCACHE='ahmad-voices-1';
+function elVoiceAllowed(v){
+var t=v.tiers||[];
+if(!t.length) return true;
+var tier=String((elUsage && elUsage.tier)||'').toLowerCase();
+if(!tier) return true;
+for(var i=0;i<t.length;i++){ if(String(t[i]).toLowerCase()===tier) return true; }
+if(v.category==='premade') return true;
+return false;
+}
+function elSampleKey(id){ return '/__voice-sample/'+encodeURIComponent(String(id)); }
+function elCacheOpen(){ try{ return window.caches ? caches.open(EL_VCACHE) : Promise.resolve(null); }catch(e){ return Promise.resolve(null); } }
+function elSampleCached(id){
+return elCacheOpen().then(function(c){ if(!c) return false; return c.match(elSampleKey(id)).then(function(r){ return !!r; }); }).catch(function(){ return false; });
+}
+function elSampleGet(id){
+return elCacheOpen().then(function(c){ if(!c) return null; return c.match(elSampleKey(id)).then(function(r){ return r ? r.arrayBuffer() : null; }); }).catch(function(){ return null; });
+}
+function elSamplePut(id, bytes){
+return elCacheOpen().then(function(c){ if(!c) return; return c.put(new Request(elSampleKey(id)), new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}})); }).catch(function(){});
+}
+function elPlayArabic(id){
+if(!elKey()){ add('محتاج مفتاح ElevenLabs الأول عشان تسمع عينة بالعربي.','err'); return; }
+if(elUsage && elUsage.limit && elUsage.used>=elUsage.limit){ add('حروف ElevenLabs خلصت للشهر ده، فمش هقدر أعمل عينة جديدة.','err'); return; }
+stopSay(); stopAudio();
+var my=++attempt;
+elSampleGet(id).then(function(buf){
+if(buf && buf.byteLength){
+return playAudioBytes(new Uint8Array(buf),'audio/mpeg',my,function(){}).then(function(){
+diag('عينة عربي محفوظة','');
+add('العينة دي محفوظة على جهازك، مش بتاخد من حروفك.','tag');
+}, function(){ add('مقدرتش أشغّل العينة المحفوظة.','err'); });
+}
+diag('بعمل عينة بالعربي','…');
+return elTts(id, EL_SAMPLE).then(function(res){
+if(!res || !res.bytes){ add('مقدرتش أعمل العينة: '+((res && res.reason) || 'الخدمة مردتش'),'err'); return; }
+elSamplePut(id, res.bytes);
+diag('عينة عربي','اتعملت واتحفظت');
+try{ elFetchUsage().then(function(){ try{ renderAccount(); }catch(e){} },function(){}); }catch(e){}
+return playAudioBytes(res.bytes,'audio/mpeg',my,function(){}).then(function(){
+diag('عينة عربي','اتعملت واتحفظت');
+add('العينة اتكلفت '+EL_SAMPLE.length+' حرف مرة واحدة، واتحفظت على جهازك فمش هتتكلف تاني.','tag');
+}, function(){ add('العينة اتعملت بس المتصفح رفض يشغّلها. دوس تاني.','err'); });
+});
 });
 }
 function elTtsOnce(vid, text, mdl){
@@ -2325,40 +2373,54 @@ else { usage='<p>بجيب رصيد ElevenLabs…</p>'; }
 var rows='';
 if(elVoices.length){
 var pickId=elPickVoiceId();
-function vrow(v){
-var sel=(v.voice_id===elVoiceId())||(!elVoiceId() && v.voice_id===pickId);
+function vrow(v,isTop){
+var ok=elVoiceAllowed(v);
 var nm=String(v.name||v.voice_id).split(' - ')[0];
 var bits=[];
-if(sel) bits.push('مختار');
+if(isTop) bits.push('مختار');
 if(v.ar) bits.push('عربي');
 if(v.gender==='male') bits.push('راجل'); else if(v.gender==='female') bits.push('ست');
 if(v.accent) bits.push(v.accent);
-return '<button class="rowline" data-elvoice="'+esc(v.voice_id)+'"><span class="g">'+esc(nm)+'</span><small>'+esc(bits.join(' · '))+'</small></button>'
-+'<button class="rowline" data-elplay="'+esc(v.preview_url||'')+'"><span class="g">🔊 اسمع عينة</span><small>عينة الخدمة</small></button>';
+if(!ok) bits.push('مش في خطتك');
+var head='<button class="rowline" data-elvoice="'+esc(v.voice_id)+'"><span class="g">'+esc(nm)+'</span><small>'+esc(bits.join(' · '))+'</small></button>';
+var ar=ok
+? '<button class="rowline" style="flex:1" data-elar="'+esc(v.voice_id)+'"><span class="g">عينة عربي</span><small data-elcost="'+esc(v.voice_id)+'">'+EL_SAMPLE.length+' حرف مرة واحدة</small></button>'
+: '<button class="rowline" style="flex:1" disabled><span class="g">عينة عربي</span><small>مش متاح في خطتك</small></button>';
+var en=v.preview_url ? ('<button class="rowline" style="flex:1" data-elplay="'+esc(v.preview_url)+'"><span class="g">English</span><small>جاهزة</small></button>') : '';
+return head+'<div style="display:flex;gap:8px">'+ar+en+'</div>';
 }
-var shown=[], list=elVoices;
-if(!elShowAll){
-list=[];
-for(var i=0;i<elVoices.length;i++){ if(elVoices[i].voice_id===pickId){ list.push(elVoices[i]); break; } }
+var chosen=null;
+for(var i=0;i<elVoices.length;i++){ if(elVoices[i].voice_id===pickId){ chosen=elVoices[i]; break; } }
+var top='';
+if(chosen){
+top='<div class="note" style="margin:12px 0 4px;font-weight:800;color:#f6f2f3">الصوت المختار دلوقتي — عيّنة عربي جاهزة تحت</div>'+vrow(chosen,true);
+}
+var list=[];
+if(elShowAll){
+for(var q=0;q<elVoices.length;q++){ if(!chosen || elVoices[q].voice_id!==chosen.voice_id) list.push(elVoices[q]); }
+} else {
 var ars=0;
 for(var j=0;j<elVoices.length;j++){
 var v2=elVoices[j];
-if(v2.voice_id===pickId) continue;
-if(v2.ar && ars<4){ list.push(v2); ars++; }
+if(chosen && v2.voice_id===chosen.voice_id) continue;
+if(v2.ar && ars<3){ list.push(v2); ars++; }
 }
 }
-for(var q=0;q<list.length;q++){ shown.push(vrow(list[q])); }
-rows=shown.join('');
-if(elVoices.length>list.length){
+var body=[];
+for(var w=0;w<list.length;w++){ body.push(vrow(list[w],false)); }
+rows=top+body.join('');
+var hidden=elVoices.length-(chosen?1:0)-list.length;
+if(hidden>0){
 rows+='<button class="rowline" onclick="elToggleAll()"><span class="g">شوف كل الأصوات ('+elVoices.length+')</span><small>▾</small></button>';
-} else if(elShowAll){
+} else if(elShowAll && elVoices.length>1){
 rows+='<button class="rowline" onclick="elToggleAll()"><span class="g">اقلّل القايمة</span><small>▴</small></button>';
 }
 } else if(k){ rows='<p>مفيش أصوات ظاهرة، دوس «تحديث الأصوات والرصيد».</p>'; }
 else { rows='<p>دوس «تحديث الأصوات والرصيد» تشوف أصوات الخدمة.</p>'; }
 return '<div class="card"><b>صوت ElevenLabs</b><p>'+why+'</p>'+usage+
 '<button class="rowline" onclick="elRefresh()"><span class="g">تحديث الأصوات والرصيد</span><small>↻</small></button>'+rows+
-'<p>الخدمة مش بتقول أنهي صوت بيقرا عربي أحسن من غيره، فاللي يريح ودنك هو الحكم. العينات دي من الخدمة نفسها ومش بتاخد من حروفك.</p></div>';
+'<p>«عينة عربي» بتتعمل بمفتاحك بنفس الجملة لكل صوت، وبتاخد '+EL_SAMPLE.length+' حرف مرة واحدة بس لكل صوت، وبعد كده بتتحفظ على جهازك ومش بتتكلف تاني. «English» هي عينة الخدمة الجاهزة ومش بتاخد حاجة، بس إنجليزي.</p>'+
+'<p>الخدمة مش بتقول أنهي صوت بيقرا عربي أحسن من غيره، فاللي يريح ودنك هو الحكم.</p></div>';
 }
 var elShowAll=false;
 window.elToggleAll=function(){ elShowAll=!elShowAll; try{ renderAccount(); }catch(e){} };
@@ -2377,6 +2439,15 @@ b.onclick=function(){ window.pickElVoice(b.getAttribute('data-elvoice')); };
 });
 Array.prototype.slice.call(document.querySelectorAll('[data-elplay]')).forEach(function(b){
 b.onclick=function(){ elPlaySample(b.getAttribute('data-elplay')); };
+});
+Array.prototype.slice.call(document.querySelectorAll('[data-elar]')).forEach(function(b){
+b.onclick=function(){ elPlayArabic(b.getAttribute('data-elar')); };
+var id=b.getAttribute('data-elar');
+elSampleCached(id).then(function(yes){
+if(!yes) return;
+var c=b.querySelector('[data-elcost]');
+if(c) c.textContent='محفوظة — مجانًا';
+});
 });
 };
 function renderAccount(){
