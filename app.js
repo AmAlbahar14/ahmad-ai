@@ -209,7 +209,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='79';          // لازم يطابق version.txt في الموقع
+var BUILD='80';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -606,6 +606,7 @@ if(rec && recActive){ try{ rec.abort(); }catch(e){} }
 recActive=false;
 }
 function startListen(){
+if(appOff(MIC_OFF)){ loop=false; setMode('idle'); add('المايك مقفول من «الأذونات والصور». شغّله من هناك لو عايز تتكلم.','err'); return; }
 var SR=window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!SR){
 add('المتصفح ده مش بيدعم التعرف على الصوت. اكتب رسالتك عادي.','err');
@@ -1018,6 +1019,63 @@ stopRec();
 stopSay();
 setMode('idle');
 }
+
+var CAM_OFF='ahmad_cam_off', MIC_OFF='ahmad_mic_off';
+function appOff(k){ try{ return localStorage.getItem(k)==='1'; }catch(e){ return false; } }
+function setAppOff(k,v){ try{ localStorage.setItem(k, v?'1':'0'); }catch(e){} }
+function permState(name){
+ return new Promise(function(res){
+  try{ if(!navigator.permissions || !navigator.permissions.query){ res('unknown'); return; }
+   navigator.permissions.query({name:name}).then(function(p){ res(p.state); },function(){ res('unknown'); });
+  }catch(e){ res('unknown'); }
+ });
+}
+function permLabel(st){
+ if(st==='granted') return '<span class="st ok">مسموح</span>';
+ if(st==='denied') return '<span class="st no">مرفوض</span>';
+ if(st==='prompt') return '<span class="st q">لسه مش متسأل</span>';
+ return '<span class="st q">مش معروف</span>';
+}
+function renderPerm(){
+ var box=document.getElementById('permlist'); if(!box) return;
+ box.innerHTML='<div class="card"><p>بيتم التحقق…</p></div>';
+ Promise.all([permState('camera'), permState('microphone')]).then(function(r){
+  var cam=r[0], mic=r[1];
+  var h='';
+  h+='<div class="card"><b>الكاميرا</b><p id="pcam">'+permLabel(cam)+'</p>'
+   +'<p>قفلها من هنا يوقف أي صورة إنها تتاخد أو تتبعت من التطبيق، حتى لو أندرويد سامح بيها.</p>'
+   +'<button class="rowline" id="pcamoff">'+(appOff(CAM_OFF)?'شغّل الكاميرا في التطبيق':'اقفل الكاميرا في التطبيق')+'</button>'
+   +'<button class="rowline" id="pcamask">اسألني من جديد</button></div>';
+  h+='<div class="card"><b>الميكروفون</b><p>'+permLabel(mic)+'</p>'
+   +'<button class="rowline" id="pmicoff">'+(appOff(MIC_OFF)?'شغّل المايك في التطبيق':'اقفل المايك في التطبيق')+'</button>'
+   +'<button class="rowline" id="pmicask">اسألني من جديد</button></div>';
+  h+='<div class="card"><b>الصور</b>'
+   +'<p>• صورة سريعة من الكاميرا: بتفضل في التطبيق، مش بتتحفظ في التليفون لوحدها، وبتتبعت مع رسالتك بس.</p>'
+   +'<p>• من المعرض: بيفتح منتقي صور أندرويد، بتسمح للصور اللي تختارها بس مش كل المعرض.</p>'
+   +'<p>• الصورة مش بتتبعت لجوجل غير لما تبعت رسالة والرؤية شغالة. لو قفلت الكاميرا فوق، مفيش صورة بتطلع أصلاً.</p>'
+   +'<p>• عايز تحتفظ بصورة؟ بعد ما تصورها هتلاقي زر «احفظ في التليفون» تحت الصورة.</p></div>';
+  h+='<div class="card"><b>الخصوصية</b>'
+   +'<p>الصورة بتروح على Gemini API بتاع جوجل في الحالتين. لو المفتاح مجاني، جوجل ممكن تستخدمها تحسّن منتجاتها وممكن ناس من جوجل تراجعها. لو المفتاح عليه فاتورة، جوجل مش بتستخدمها للتحسين ولا للمراجعة، بس الصورة بتروح لجوجل برضه.</p>'
+   +'<p>عايز تمنع الصورة إنها تروح لجوجل؟ اقفل الرؤية من هنا أو متبعتش صورة.</p>'
+   +'<a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener" style="color:#ff7d86;font-weight:700">شروط جوجل للـ Gemini API ›</a></div>';
+  h+='<div class="card"><b>اللي مش بتاع التطبيق</b>'
+   +'<p>اختيار «أثناء الاستخدام» أو «مرة واحدة» أو «دايمًا» بيعمله أندرويد نفسه في نافذته، والتطبيق مش بيقدر يرسم النافذة دي ولا يغيّر اختيارك. لو رفضت من أندرويد، افتح إعدادات الموقع في كروم من الأقفال اللي جنب العنوان وسماح الكاميرا/المايك من هناك.</p></div>';
+  box.innerHTML=h;
+  var co=document.getElementById('pcamoff'); if(co) co.onclick=function(){ setAppOff(CAM_OFF, !appOff(CAM_OFF)); renderPerm(); };
+  var mo=document.getElementById('pmicoff'); if(mo) mo.onclick=function(){ setAppOff(MIC_OFF, !appOff(MIC_OFF)); renderPerm(); };
+  var ca=document.getElementById('pcamask'); if(ca) ca.onclick=function(){ askAgain('camera'); };
+  var ma=document.getElementById('pmicask'); if(ma) ma.onclick=function(){ askAgain('microphone'); };
+ });
+}
+function askAgain(kind){
+ var md=navigator.mediaDevices;
+ if(!md || !md.getUserMedia){ add('المتصفح ده مش بيدعم الكاميرا/المايك من هنا.','err'); return; }
+ var c={video:kind==='camera', audio:kind==='microphone'};
+ md.getUserMedia(c).then(function(st){ st.getTracks().forEach(function(t){ t.stop(); }); renderPerm(); },
+  function(e){ add('الجهاز رفض ('+(e&&e.name||'error')+'). لو الاختيار ده اتقفل قبل كده، افتح إعدادات الموقع من كروم.','err'); renderPerm(); });
+}
+window.renderPerm=renderPerm;
+
 window.__endSeeSession=function(){ try{ stopAll(); }catch(e){} };
 window.trAsk=function(t){ try{ chatMode='trans'; setTile('trans'); ask(t, null, null, false); }catch(e){} };
 orb.onclick=function(){
@@ -1258,6 +1316,11 @@ x.setAttribute('aria-label','شيل الصورة');
 x.onclick=function(){ photos.splice(i,1); renderAttach(); };
 d.appendChild(x); w.appendChild(d);
 });
+if(photos.length){ var bar=document.createElement('div'); bar.className='note'; bar.style.margin='6px 2px 0';
+ bar.innerHTML='الصورة دي في التطبيق بس وهتتبعت مع رسالتك. ';
+ var sv=document.createElement('button'); sv.type='button'; sv.className='rowline'; sv.style.marginTop='6px'; sv.textContent='احفظ في التليفون';
+ sv.onclick=function(){ try{ var a=document.createElement('a'); a.href=photos[photos.length-1].url; a.download='ahmad-ai.jpg'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} };
+ w.appendChild(bar); w.appendChild(sv); }
 w.classList.toggle('on', photos.length>0);
 b.classList.toggle('on', photos.length>0);
 }
@@ -1395,7 +1458,7 @@ navigator.clipboard.writeText(t).then(function(){ done(true); }, function(){ don
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('focus', function(){ checkUpdate(); });
 window.addEventListener('pageshow', function(){ checkUpdate(); });
-var SCREENS=['s-home','s-chat','s-voice','s-tr','s-see','s-convs','s-favs','s-stats','s-account','s-pro'];
+var SCREENS=['s-home','s-chat','s-voice','s-tr','s-see','s-perm','s-convs','s-favs','s-stats','s-account','s-pro'];
 var surface='home';
 function go(id){
 SCREENS.forEach(function(x){ var e=document.getElementById(x); if(e) e.classList.toggle('on', x===id); });
@@ -1411,6 +1474,7 @@ if(id==='s-convs') renderConvs();
 if(id==='s-favs') renderFavs();
 if(id==='s-stats') renderStats();
 if(id==='s-account') renderAccount();
+if(id==='s-perm') renderPerm();
 }
 Array.prototype.slice.call(document.querySelectorAll('#nav .nv')).forEach(function(b){
 b.onclick=function(){ go(b.getAttribute('data-go')); };
