@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='93';          // لازم يطابق version.txt في الموقع
+var BUILD='94';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:94,t:'زرار واحد بيعمل عينة عربي لكل الأصوات مرة واحدة، بيعرض تقدمه وتكلفته حرف بحرف، وبيرفض يشتغل لو الرصيد فاضل فيه أقل من 1000 حرف. وبعدها كل عينة بتتسمع من غير ما تاخد حاجة، وكل صوت سمعته بيتعلّم «سمعته».'},
  {b:93,t:'عينة عربي لكل صوت في قايمة ElevenLabs: بتتعمل بمفتاحك بنفس الجملة، وبتاخد 39 حرف مرة واحدة لكل صوت وبتتحفظ على جهازك. الصوت المختار بقى فوق القايمة بعينته، والأصوات اللي مش في خطتك بتظهر معلّمة قبل ما تدوس.'},
  {b:92,t:'التحديث بقى بينزل لوحده: التطبيق بيشوف النسخة الجديدة ويجيبها ويغيّر نفسه من غير ما تدوس حاجة، وزرار التحديث بقى بيمسح الكاش كله. قبل كده كان بيحدّث الصفحة ويسيب الجافاسكريبت القديم في الكاش، عشان كده كان بيفضل على النسخة القديمة.'},
  {b:91,t:'روابط مباشرة: app.html#voices بتوديك على طول لقايمة أصوات ElevenLabs مفتوحة، وapp.html#keys بتفتح الإعدادات على خانة مفتاح ElevenLabs. أي رابط تاني بيفتح التطبيق عادي من الأول.'},
@@ -668,6 +669,72 @@ return elCacheOpen().then(function(c){ if(!c) return null; return c.match(elSamp
 function elSamplePut(id, bytes){
 return elCacheOpen().then(function(c){ if(!c) return; return c.put(new Request(elSampleKey(id)), new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}})); }).catch(function(){});
 }
+var EL_HEARD='ahmad_heard_voices', elBatchBusy=false, elBatchText='';
+function elHeard(){ try{ return JSON.parse(localStorage.getItem(EL_HEARD)||'[]')||[]; }catch(e){ return []; } }
+function elMarkHeard(id){
+try{
+var a=elHeard();
+if(a.indexOf(id)<0){ a.push(id); localStorage.setItem(EL_HEARD, JSON.stringify(a.slice(-300))); }
+}catch(e){}
+}
+function elRemaining(){
+if(!(elUsage && elUsage.limit)) return null;
+return Math.max(0, elUsage.limit - elUsage.used);
+}
+function elBatchPaint(t){ elBatchText=t||''; try{ renderAccount(); }catch(e){} }
+function elBatchSamples(){
+if(elBatchBusy){ return; }
+if(!elKey()){ add('محتاج مفتاح ElevenLabs الأول عشان أعمل العينات.','err'); return; }
+if(!elVoices.length){ elBatchPaint('مفيش أصوات متاحة لسه، دوس «تحديث الأصوات والرصيد» الأول.'); return; }
+function run(){
+var left=elRemaining();
+if(left!==null && left<1000){
+elBatchPaint('مش هعمل العينات: فاضل في رصيدك '+elNum(left)+' حرف بس، ولازم يفضل حوالي 1,000 حرف للردود. اصبر لحد ما الرصيد يتجدد.');
+return;
+}
+var list=[];
+for(var i=0;i<elVoices.length;i++){ if(elVoiceAllowed(elVoices[i])) list.push(elVoices[i]); }
+if(!list.length){ elBatchPaint('مفيش صوت في القايمة متاح في خطتك.'); return; }
+elBatchBusy=true;
+var at=0, made=0, had=0, cost=0, stopped='';
+function finish(){
+elBatchBusy=false;
+var t='خلصت: عملت '+made+' عينة'+(had?('، و'+had+' كانوا محفوظين أصلاً'):'')+'، واتكلفوا '+elNum(cost)+' حرف.';
+if(stopped) t+=' '+stopped;
+elBatchPaint(t);
+try{ elFetchUsage().then(function(){ try{ renderAccount(); }catch(e){} },function(){}); }catch(e){}
+}
+function step(){
+if(at>=list.length){ finish(); return; }
+var v=list[at];
+elSampleCached(v.voice_id).then(function(yes){
+if(yes){ had++; at++; elBatchPaint('بجيب عينات '+at+' من '+list.length+' · '+elNum(cost)+' حرف لحد دلوقتي'); return step(); }
+var rem=elRemaining();
+if(rem!==null && rem<200){ stopped='وقفت عشان الرصيد قرّب يخلص (فاضل '+elNum(rem)+' حرف).'; return finish(); }
+elBatchPaint('بجيب عينات '+(at+1)+' من '+list.length+' · '+elNum(cost)+' حرف لحد دلوقتي');
+elTts(v.voice_id, EL_SAMPLE).then(function(res){
+if(res && res.bytes){
+elSamplePut(v.voice_id, res.bytes);
+made++; cost+=EL_SAMPLE.length;
+if(elUsage && elUsage.limit){ elUsage.used=Math.min(elUsage.limit, elUsage.used+EL_SAMPLE.length); }
+at++;
+elBatchPaint('بجيب عينات '+at+' من '+list.length+' · '+elNum(cost)+' حرف لحد دلوقتي');
+return step();
+}
+stopped='وقفت عند '+(v.name||'').split(' - ')[0]+': '+((res && res.reason) || 'الخدمة مردتش')+'.';
+finish();
+}, function(){
+stopped='وقفت عند '+(v.name||'').split(' - ')[0]+': مش قادر أوصل للخدمة.';
+finish();
+});
+});
+}
+step();
+}
+if(elUsage && elUsage.limit){ run(); }
+else { elBatchPaint('بشوف الرصيد الأول…'); elFetchUsage().then(run, run); }
+}
+window.elBatchSamples=elBatchSamples;
 function elPlayArabic(id){
 if(!elKey()){ add('محتاج مفتاح ElevenLabs الأول عشان تسمع عينة بالعربي.','err'); return; }
 if(elUsage && elUsage.limit && elUsage.used>=elUsage.limit){ add('حروف ElevenLabs خلصت للشهر ده، فمش هقدر أعمل عينة جديدة.','err'); return; }
@@ -675,7 +742,7 @@ stopSay(); stopAudio();
 var my=++attempt;
 elSampleGet(id).then(function(buf){
 if(buf && buf.byteLength){
-return playAudioBytes(new Uint8Array(buf),'audio/mpeg',my,function(){}).then(function(){
+return playAudioBytes(new Uint8Array(buf),'audio/mpeg',my,function(){ elMarkHeard(id); try{ renderAccount(); }catch(e){} }).then(function(){
 diag('عينة عربي محفوظة','');
 add('العينة دي محفوظة على جهازك، مش بتاخد من حروفك.','tag');
 }, function(){ add('مقدرتش أشغّل العينة المحفوظة.','err'); });
@@ -686,7 +753,7 @@ if(!res || !res.bytes){ add('مقدرتش أعمل العينة: '+((res && res.
 elSamplePut(id, res.bytes);
 diag('عينة عربي','اتعملت واتحفظت');
 try{ elFetchUsage().then(function(){ try{ renderAccount(); }catch(e){} },function(){}); }catch(e){}
-return playAudioBytes(res.bytes,'audio/mpeg',my,function(){}).then(function(){
+return playAudioBytes(res.bytes,'audio/mpeg',my,function(){ elMarkHeard(id); try{ renderAccount(); }catch(e){} }).then(function(){
 diag('عينة عربي','اتعملت واتحفظت');
 add('العينة اتكلفت '+EL_SAMPLE.length+' حرف مرة واحدة، واتحفظت على جهازك فمش هتتكلف تاني.','tag');
 }, function(){ add('العينة اتعملت بس المتصفح رفض يشغّلها. دوس تاني.','err'); });
@@ -2373,6 +2440,13 @@ else { usage='<p>بجيب رصيد ElevenLabs…</p>'; }
 var rows='';
 if(elVoices.length){
 var pickId=elPickVoiceId();
+var _todo=0, _have=0;
+for(var _i=0;_i<elVoices.length;_i++){
+if(!elVoiceAllowed(elVoices[_i])) continue;
+_todo++;
+}
+var batchRow='<button class="rowline" onclick="elBatchSamples()" style="margin-top:8px;border:1px solid #e0243f"><span class="g">'+(elBatchBusy?'شغال على العينات…':'اعمل عينات عربي لكل الأصوات')+'</span><small>'+_todo+' صوت · لحد '+(_todo*EL_SAMPLE.length)+' حرف</small></button>';
+if(elBatchText){ batchRow+='<div class="note" style="margin:6px 0 0">'+esc(elBatchText)+'</div>'; }
 function vrow(v,isTop){
 var ok=elVoiceAllowed(v);
 var nm=String(v.name||v.voice_id).split(' - ')[0];
@@ -2382,6 +2456,7 @@ if(v.ar) bits.push('عربي');
 if(v.gender==='male') bits.push('راجل'); else if(v.gender==='female') bits.push('ست');
 if(v.accent) bits.push(v.accent);
 if(!ok) bits.push('مش في خطتك');
+if(elHeard().indexOf(v.voice_id)>=0) bits.push('سمعته');
 var head='<button class="rowline" data-elvoice="'+esc(v.voice_id)+'"><span class="g">'+esc(nm)+'</span><small>'+esc(bits.join(' · '))+'</small></button>';
 var ar=ok
 ? '<button class="rowline" style="flex:1" data-elar="'+esc(v.voice_id)+'"><span class="g">عينة عربي</span><small data-elcost="'+esc(v.voice_id)+'">'+EL_SAMPLE.length+' حرف مرة واحدة</small></button>'
@@ -2408,7 +2483,7 @@ if(v2.ar && ars<3){ list.push(v2); ars++; }
 }
 var body=[];
 for(var w=0;w<list.length;w++){ body.push(vrow(list[w],false)); }
-rows=top+body.join('');
+rows=batchRow+top+body.join('');
 var hidden=elVoices.length-(chosen?1:0)-list.length;
 if(hidden>0){
 rows+='<button class="rowline" onclick="elToggleAll()"><span class="g">شوف كل الأصوات ('+elVoices.length+')</span><small>▾</small></button>';
