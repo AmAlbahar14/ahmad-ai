@@ -131,21 +131,43 @@ document.addEventListener('freeze',flush);
 if(typeof window.go==='function'){ var _go=window.go; window.go=function(id){ try{ if(id!=='s-chat') flush(); }catch(e){} return _go.apply(this,arguments); }; }
 })();
 </script>
-<div id="cam" aria-hidden="true"><video id="camv" playsinline autoplay muted></video><div id="camst">الكاميرا</div><div class="camrow"><button id="camx" aria-label="إغلاق">✕</button><button id="camsh" aria-label="صورة"></button><button id="camlive">شوف</button></div></div>
+<div id="cam" aria-hidden="true"><video id="camv" playsinline autoplay muted></video><div id="camst">الكاميرا</div><style>
+#camnote{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(8,2,3,.84);direction:rtl}
+#camnote[hidden]{display:none}
+#camnote .cn{max-width:340px;background:#1b0609;border:1px solid rgba(255,125,134,.35);border-radius:18px;padding:18px;color:#f6f2f3;font:600 14px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif}
+#camnote b{display:block;font-size:15px;margin-bottom:8px;color:#ffb3ba}
+#camnote p{margin:0 0 10px;font-weight:500;font-size:13px;line-height:1.8;color:#efe6e8}
+#camnote a{color:#ff7d86;font-size:13px;font-weight:700;text-decoration:none}
+#camnote .cnrow{display:flex;gap:10px;margin-top:14px}
+#camnote .cnrow button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:800;font-size:13px}
+#camnoteok{background:#ff2d1f;color:#fff}
+#camnoteno{background:rgba(255,255,255,.1);color:#f6f2f3}
+#caminfo{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;border:0;font-size:18px;font-weight:700}
+</style><div id="camnote" hidden><div class="cn"><b>قبل ما تشغّل الكاميرا</b><p>الصورة بتروح على Gemini API بتاع جوجل. لو مفتاحك مجاني، جوجل ممكن تستخدم الصورة تحسّن منتجاتها، وممكن ناس من جوجل تراجعها. متوجّهش الكاميرا على حاجة شخصية أو حساسة.</p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">شروط جوجل للـ Gemini API ›</a><div class="cnrow"><button id="camnoteok">فهمت، كمّل</button><button id="camnoteno">إلغاء</button></div></div></div><div class="camrow"><button id="caminfo" aria-label="معلومات الخصوصية">ⓘ</button><button id="camx" aria-label="إغلاق">✕</button><button id="camsh" aria-label="صورة"></button><button id="camlive">شوف</button></div></div>
 <script>
 (function(){
 var ov=document.getElementById('cam'),v=document.getElementById('camv'),st=document.getElementById('camst'),lb=document.getElementById('camlive');
 var S=null,live=false,lt=0,ss=null;
 function stopLive(){live=false;lb.classList.remove('on');if(ss){clearTimeout(ss);ss=null;}}
-function close(){stopLive();if(S){S.getTracks().forEach(function(t){t.stop()});S=null}ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
+function close(){stopLive();try{document.getElementById('camnote').hidden=true}catch(e){};if(S){S.getTracks().forEach(function(t){t.stop()});S=null}ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
 function open(){ov.classList.add('on');ov.setAttribute('aria-hidden','false');st.textContent='الكاميرا';navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(x){S=x;v.srcObject=x;}).catch(function(e){st.textContent='الكاميرا مش متاحة ('+e.name+')';});}
 function shot(){if(!S)return;var w=v.videoWidth||720,h=v.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,960/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(function(b){var f=new File([b],'c.jpg',{type:'image/jpeg'});shrinkImage(f).then(function(p){photos.push(p);renderAttach();close();},close);},'image/jpeg',.8);}
 document.getElementById('camx').onclick=close;
+var note=document.getElementById('camnote'), noted=false;
+try{ noted = localStorage.getItem('ahmad_see_notice')==='1'; }catch(e){}
+function showNote(){ if(note) note.hidden=false; }
+function hideNote(){ if(note) note.hidden=true; }
+function goLive(){ if(live) return; live=true;lb.classList.add('on');lt=Date.now();st.textContent='وضع الرؤية شغال';ss=setTimeout(stopLive,180000); }
+document.getElementById('camnoteok').onclick=function(){ try{localStorage.setItem('ahmad_see_notice','1')}catch(e){} noted=true; hideNote(); goLive(); };
+document.getElementById('camnoteno').onclick=function(){ hideNote(); };
+document.getElementById('caminfo').onclick=function(){ showNote(); };
+window.__camNoticeAck=function(){ return noted; };
 try{ document.getElementById('qcam').onclick=open; }catch(e){}
 try{ document.getElementById('vcam').onclick=open; }catch(e){}
 document.getElementById('camsh').onclick=shot;
 document.getElementById('camlive').onclick=function(){
  if(live){stopLive();st.textContent='الكاميرا';return;}
+ if(!noted){ showNote(); return; }
  if(!confirm('وضع الرؤية؟ الكاميرا تفضل مفتوحة، وصورة تتبعت مع رسالتك بس.'))return;
  live=true;lb.classList.add('on');lt=Date.now();st.textContent='وضع الرؤية شغال';
  ss=setTimeout(stopLive,180000);};
