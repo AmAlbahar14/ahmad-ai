@@ -22,7 +22,7 @@ if(gs) gs.addEventListener('click',function(){ setTimeout(function(){ if(typeof 
 }
 var bt=document.getElementById('bbtrans'), bc=document.getElementById('bbcam'), bm=document.getElementById('bbmic');
 if(bt) bt.onclick=function(){ setTile('trans'); go('s-chat'); setTimeout(function(){ try{ inp.focus(); }catch(e){} },120); };
-if(bc) bc.onclick=function(){ try{ window.__camOpen(); }catch(e){} };
+if(bc) bc.onclick=function(){ try{ window.__camSessionStart(function(ok,err){ if(!ok){ try{ loop=false; setMode('idle'); TARGET=vchat; add('الكاميرا مش متاحة ('+(err||'error')+'). اسمح للكاميرا من إعدادات كروم وجرب تاني.','err'); TARGET=null; var _s=document.getElementById('state'); if(_s){ _s.style.display='block'; _s.textContent='الكاميرا مش متاحة'; } }catch(e){} return; } try{ primeAudio(); loop=true; startListen(); setTimeout(function(){ try{ var _s2=document.getElementById('state'); if(_s2 && window.__camSession && window.__camSession() && mode==='idle') _s2.textContent='دوس على المايك واتكلم'; }catch(e){} },1400); }catch(e){} }); }catch(e){} };
 if(bm) bm.onclick=function(){ var v=document.getElementById('voicebar'); if(v) v.click(); };
 Array.prototype.slice.call(document.querySelectorAll('[data-back]')).forEach(function(b){
 b.onclick=function(){ go('s-home'); };
@@ -131,8 +131,15 @@ document.addEventListener('freeze',flush);
 if(typeof window.go==='function'){ var _go=window.go; window.go=function(id){ try{ if(id!=='s-chat') flush(); }catch(e){} return _go.apply(this,arguments); }; }
 })();
 </script>
-<div id="cam" aria-hidden="true"><video id="camv" playsinline autoplay muted></video><div id="camst">الكاميرا</div><style>
-#camnote{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(8,2,3,.84);direction:rtl}
+<div id="mini" hidden><video id="miniv" playsinline autoplay muted></video><span id="minidot">مباشر</span><button id="minix" aria-label="إنهاء">✕</button></div><style>
+#mini{position:fixed;top:calc(74px + env(safe-area-inset-top,0px));right:12px;width:96px;height:126px;border-radius:16px;overflow:hidden;z-index:95;background:#000;border:2px solid rgba(255,45,31,.75);box-shadow:0 10px 26px rgba(0,0,0,.55)}
+#mini[hidden]{display:none}
+#miniv{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+#minidot{position:absolute;left:0;right:0;bottom:0;background:rgba(10,2,3,.78);color:#ffe3e6;font:700 9.5px/1.8 system-ui,sans-serif;text-align:center;letter-spacing:.2px}
+#minidot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff2d1f;margin-inline-end:4px;vertical-align:middle;box-shadow:0 0 6px #ff2d1f}
+#minix{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:1;padding:0}
+#state.sess{position:fixed;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:96;margin:0;padding:0 14px;text-shadow:0 2px 10px rgba(0,0,0,.85);color:#ffe3e6}
+#camnote{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(8,2,3,.84);direction:rtl}
 #camnote[hidden]{display:none}
 #camnote .cn{max-width:340px;background:#1b0609;border:1px solid rgba(255,125,134,.35);border-radius:18px;padding:18px;color:#f6f2f3;font:600 14px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif}
 #camnote b{display:block;font-size:15px;margin-bottom:8px;color:#ffb3ba}
@@ -143,37 +150,65 @@ if(typeof window.go==='function'){ var _go=window.go; window.go=function(id){ tr
 #camnoteok{background:#ff2d1f;color:#fff}
 #camnoteno{background:rgba(255,255,255,.1);color:#f6f2f3}
 #caminfo{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;border:0;font-size:18px;font-weight:700}
-</style><div id="camnote" hidden><div class="cn"><b>قبل ما تشغّل الكاميرا</b><p>الصورة بتروح على Gemini API بتاع جوجل. لو مفتاحك مجاني، جوجل ممكن تستخدم الصورة تحسّن منتجاتها، وممكن ناس من جوجل تراجعها. متوجّهش الكاميرا على حاجة شخصية أو حساسة.</p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">شروط جوجل للـ Gemini API ›</a><div class="cnrow"><button id="camnoteok">فهمت، كمّل</button><button id="camnoteno">إلغاء</button></div></div></div><div class="camrow"><button id="caminfo" aria-label="معلومات الخصوصية">ⓘ</button><button id="camx" aria-label="إغلاق">✕</button><button id="camsh" aria-label="صورة"></button><button id="camlive">شوف</button></div></div>
+</style><div id="camnote" hidden><div class="cn"><b>قبل ما تشغّل الكاميرا</b><p>الصورة بتروح على Gemini API بتاع جوجل. لو مفتاحك مجاني، جوجل ممكن تستخدم الصورة تحسّن منتجاتها، وممكن ناس من جوجل تراجعها. متوجّهش الكاميرا على حاجة شخصية أو حساسة.</p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">شروط جوجل للـ Gemini API ›</a><div class="cnrow"><button id="camnoteok">فهمت، كمّل</button><button id="camnoteno">إلغاء</button></div></div></div><div id="cam" aria-hidden="true"><video id="camv" playsinline autoplay muted></video><div id="camst">الكاميرا</div><div class="camrow"><button id="caminfo" aria-label="معلومات الخصوصية">ⓘ</button><button id="camx" aria-label="إغلاق">✕</button><button id="camsh" aria-label="صورة"></button><button id="camlive">شوف</button></div></div>
 <script>
 (function(){
 var ov=document.getElementById('cam'),v=document.getElementById('camv'),st=document.getElementById('camst'),lb=document.getElementById('camlive');
-var S=null,live=false,lt=0,ss=null;
-function stopLive(){live=false;lb.classList.remove('on');if(ss){clearTimeout(ss);ss=null;}}
-function close(){stopLive();try{document.getElementById('camnote').hidden=true}catch(e){};if(S){S.getTracks().forEach(function(t){t.stop()});S=null}ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
-function open(){ov.classList.add('on');ov.setAttribute('aria-hidden','false');st.textContent='الكاميرا';navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(x){S=x;v.srcObject=x;}).catch(function(e){st.textContent='الكاميرا مش متاحة ('+e.name+')';});}
-function shot(){if(!S)return;var w=v.videoWidth||720,h=v.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,960/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(function(b){var f=new File([b],'c.jpg',{type:'image/jpeg'});shrinkImage(f).then(function(p){photos.push(p);renderAttach();close();},close);},'image/jpeg',.8);}
-document.getElementById('camx').onclick=close;
-var note=document.getElementById('camnote'), noted=false;
-try{ noted = localStorage.getItem('ahmad_see_notice')==='1'; }catch(e){}
-function showNote(){ if(note) note.hidden=false; }
+var note=document.getElementById('camnote'),mini=document.getElementById('mini'),mv=document.getElementById('miniv');
+var stateEl=document.getElementById('state');
+var S=null,live=false,lt=0,ss=null,src=null,session=false,pending=null;
+var noted=false; try{ noted = localStorage.getItem('ahmad_see_notice')==='1'; }catch(e){}
+function stopLive(){live=false;try{lb.classList.remove('on')}catch(e){};if(ss){clearTimeout(ss);ss=null;}}
+function killStream(){ if(S){ try{S.getTracks().forEach(function(t){t.stop()})}catch(e){} S=null; } }
+function showNote(cb){ pending=cb||null; if(note) note.hidden=false; }
 function hideNote(){ if(note) note.hidden=true; }
+function close(){ stopLive(); hideNote(); killStream(); try{v.srcObject=null}catch(e){} if(src===v) src=null; ov.classList.remove('on'); ov.setAttribute('aria-hidden','true'); }
+function open(){ if(session) stopSession(); ov.classList.add('on'); ov.setAttribute('aria-hidden','false'); st.textContent='الكاميرا'; navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(x){S=x;v.srcObject=x;src=v;}).catch(function(e){st.textContent='الكاميرا مش متاحة ('+e.name+')';}); }
+function shot(){if(!S)return;var w=v.videoWidth||720,h=v.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,960/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(function(b){var f=new File([b],'c.jpg',{type:'image/jpeg'});shrinkImage(f).then(function(p){photos.push(p);renderAttach();close();},close);},'image/jpeg',.8);}
 function goLive(){ if(live) return; live=true;lb.classList.add('on');lt=Date.now();st.textContent='وضع الرؤية شغال';ss=setTimeout(stopLive,180000); }
-document.getElementById('camnoteok').onclick=function(){ try{localStorage.setItem('ahmad_see_notice','1')}catch(e){} noted=true; hideNote(); goLive(); };
-document.getElementById('camnoteno').onclick=function(){ hideNote(); };
-document.getElementById('caminfo').onclick=function(){ showNote(); };
-window.__camNoticeAck=function(){ return noted; };
+function startSession(cb){
+  if(session){ if(cb) cb(true); return; }
+  if(ov.classList.contains('on')) close();
+  mini.hidden=false;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(function(x){
+    S=x; mv.srcObject=x; src=mv; live=true; lt=0; session=true;
+    if(stateEl){ try{ stateEl.style.display='block'; stateEl.classList.add('sess'); }catch(e){} }
+    if(cb) cb(true);
+  }).catch(function(e){
+    mini.hidden=true; session=false; live=false; killStream(); src=null;
+    if(cb) cb(false, (e&&e.name)||'error');
+  });
+}
+function stopSession(){
+  session=false; live=false; killStream(); try{mv.srcObject=null}catch(e){} if(src===mv) src=null; mini.hidden=true;
+  if(stateEl){ try{ stateEl.style.display='none'; stateEl.classList.remove('sess'); stateEl.textContent=''; }catch(e){} }
+}
+document.getElementById('camnoteok').onclick=function(){
+  try{localStorage.setItem('ahmad_see_notice','1')}catch(e){} noted=true; hideNote();
+  var cb=pending; pending=null;
+  if(cb){ cb(); return; }
+  goLive();
+};
+document.getElementById('camnoteno').onclick=function(){ pending=null; hideNote(); };
+document.getElementById('caminfo').onclick=function(){ showNote(null); };
+document.getElementById('camx').onclick=close;
 try{ document.getElementById('qcam').onclick=open; }catch(e){}
 try{ document.getElementById('vcam').onclick=open; }catch(e){}
 document.getElementById('camsh').onclick=shot;
 document.getElementById('camlive').onclick=function(){
  if(live){stopLive();st.textContent='الكاميرا';return;}
- if(!noted){ showNote(); return; }
+ if(!noted){ showNote(null); return; }
  if(!confirm('وضع الرؤية؟ الكاميرا تفضل مفتوحة، وصورة تتبعت مع رسالتك بس.'))return;
- live=true;lb.classList.add('on');lt=Date.now();st.textContent='وضع الرؤية شغال';
- ss=setTimeout(stopLive,180000);};
+ goLive();};
+document.getElementById('minix').onclick=function(){ stopSession(); try{ if(window.__endSeeSession) window.__endSeeSession(); }catch(e){} };
 window.__camOpen=open;window.__camClose=close;window.__camLive=function(){return live;};
+window.__camSession=function(){return session;};
+window.__camSessionStart=function(cb){ if(noted){ startSession(cb); } else { showNote(function(){ startSession(cb); }); } };
+window.__camSessionStop=stopSession;
+window.__camNoticeAck=function(){return noted;};
+window.__camAskNotice=function(cb){ showNote(cb); };
 window.__seePart=function(){var f=window.__camFrame();return f?[{inlineData:{mimeType:'image/jpeg',data:f.split(',')[1]}}]:null;};
-window.__camFrame=function(){if(!live||!S)return null;if(Date.now()-lt<1500)return null;lt=Date.now();var w=v.videoWidth||720,h=v.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,720/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);};
+window.__camFrame=function(){if(!live||!src)return null;if(Date.now()-lt<1500)return null;lt=Date.now();var w=src.videoWidth||720,h=src.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,720/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);};
 })();
 </script>
 <script>setTimeout(function(){var ok=window.__appReady&&getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();if(!ok){var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:9999;background:#12030b;color:#fff;font:600 15px/1.7 system-ui;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px";d.textContent="الملفات ما اتحملتش. اضغط تحديث الصفحة، ولو كررت ابعتلي رسالة.";document.body.appendChild(d);}},2500);</script>
