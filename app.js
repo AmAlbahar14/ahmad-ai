@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='94';          // لازم يطابق version.txt في الموقع
+var BUILD='95';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:95,t:'كل صوت بقى ليه زرار «اختار الصوت ده» واضح، والصوت المختار بيظهر «الصوت المختار ✓» والزرار مقفول. أول ما تختار صوت، الصوت بيتحول لـ ElevenLabs على طول، والصوت المختار بيتحدّث فوق القايمة فوراً.'},
  {b:94,t:'زرار واحد بيعمل عينة عربي لكل الأصوات مرة واحدة، بيعرض تقدمه وتكلفته حرف بحرف، وبيرفض يشتغل لو الرصيد فاضل فيه أقل من 1000 حرف. وبعدها كل عينة بتتسمع من غير ما تاخد حاجة، وكل صوت سمعته بيتعلّم «سمعته».'},
  {b:93,t:'عينة عربي لكل صوت في قايمة ElevenLabs: بتتعمل بمفتاحك بنفس الجملة، وبتاخد 39 حرف مرة واحدة لكل صوت وبتتحفظ على جهازك. الصوت المختار بقى فوق القايمة بعينته، والأصوات اللي مش في خطتك بتظهر معلّمة قبل ما تدوس.'},
  {b:92,t:'التحديث بقى بينزل لوحده: التطبيق بيشوف النسخة الجديدة ويجيبها ويغيّر نفسه من غير ما تدوس حاجة، وزرار التحديث بقى بيمسح الكاش كله. قبل كده كان بيحدّث الصفحة ويسيب الجافاسكريبت القديم في الكاش، عشان كده كان بيفضل على النسخة القديمة.'},
@@ -2462,7 +2463,11 @@ var ar=ok
 ? '<button class="rowline" style="flex:1" data-elar="'+esc(v.voice_id)+'"><span class="g">عينة عربي</span><small data-elcost="'+esc(v.voice_id)+'">'+EL_SAMPLE.length+' حرف مرة واحدة</small></button>'
 : '<button class="rowline" style="flex:1" disabled><span class="g">عينة عربي</span><small>مش متاح في خطتك</small></button>';
 var en=v.preview_url ? ('<button class="rowline" style="flex:1" data-elplay="'+esc(v.preview_url)+'"><span class="g">English</span><small>جاهزة</small></button>') : '';
-return head+'<div style="display:flex;gap:8px">'+ar+en+'</div>';
+var chosenNow=(v.voice_id===pickId);
+var pick=chosenNow
+? '<button class="rowline" disabled style="border:1px solid #2f7d4a;opacity:.95"><span class="g">الصوت المختار ✓</span><small>شغال دلوقتي</small></button>'
+: '<button class="rowline" data-elpick="'+esc(v.voice_id)+'" style="border:1px solid #e0243f"><span class="g">اختار الصوت ده</span><small>'+esc(nm)+'</small></button>';
+return head+'<div style="display:flex;gap:8px">'+ar+en+'</div>'+pick;
 }
 var chosen=null;
 for(var i=0;i<elVoices.length;i++){ if(elVoices[i].voice_id===pickId){ chosen=elVoices[i]; break; } }
@@ -2504,9 +2509,19 @@ elFetchVoices().then(function(){ return elFetchUsage(); },function(){ return elF
 };
 window.pickElVoice=function(id){
 try{ localStorage.setItem(EL_VOICE, id||''); }catch(e){}
+if(engine!=='elevenlabs'){
+engine='elevenlabs';
+try{ localStorage.setItem(ENGINE_KEY,'elevenlabs'); }catch(e){}
+try{ var se=document.getElementById('eng'); if(se) se.value='elevenlabs'; }catch(e){}
+}
 elLastReason='';
 try{ renderAccount(); }catch(e){}
-try{ add('تم اختيار صوت ElevenLabs.','tag'); }catch(e){}
+var nm='';
+for(var i=0;i<elVoices.length;i++){ if(elVoices[i] && elVoices[i].voice_id===id){ nm=String(elVoices[i].name||'').split(' - ')[0]; break; } }
+try{
+add('اتختار '+(nm||'الصوت')+' — الصوت بقى شغال على ElevenLabs.','tag');
+if(!elKey()) add('بس لسه محتاج تحط مفتاح ElevenLabs في الإعدادات عشان يشتغل فعلاً.','err');
+}catch(e){}
 };
 window.__bindElVoices=function(){
 Array.prototype.slice.call(document.querySelectorAll('[data-elvoice]')).forEach(function(b){
@@ -2514,6 +2529,9 @@ b.onclick=function(){ window.pickElVoice(b.getAttribute('data-elvoice')); };
 });
 Array.prototype.slice.call(document.querySelectorAll('[data-elplay]')).forEach(function(b){
 b.onclick=function(){ elPlaySample(b.getAttribute('data-elplay')); };
+});
+Array.prototype.slice.call(document.querySelectorAll('[data-elpick]')).forEach(function(b){
+b.onclick=function(){ window.pickElVoice(b.getAttribute('data-elpick')); };
 });
 Array.prototype.slice.call(document.querySelectorAll('[data-elar]')).forEach(function(b){
 b.onclick=function(){ elPlayArabic(b.getAttribute('data-elar')); };
