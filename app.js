@@ -209,7 +209,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='80';          // لازم يطابق version.txt في الموقع
+var BUILD='81';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -606,7 +606,7 @@ if(rec && recActive){ try{ rec.abort(); }catch(e){} }
 recActive=false;
 }
 function startListen(){
-if(appOff(MIC_OFF)){ loop=false; setMode('idle'); add('المايك مقفول من «الأذونات والصور». شغّله من هناك لو عايز تتكلم.','err'); return; }
+if(appOff(MIC_OFF)){ loop=false; setMode('idle'); add('المايك مقفول من إعدادات التطبيق. افتحه من «الأذونات والصور» وارجع جرّب تاني.','err'); try{ if(window.__endSeeSession) window.__endSeeSession(); }catch(e){} return; }
 var SR=window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!SR){
 add('المتصفح ده مش بيدعم التعرف على الصوت. اكتب رسالتك عادي.','err');
@@ -1021,7 +1021,7 @@ setMode('idle');
 }
 
 var CAM_OFF='ahmad_cam_off', MIC_OFF='ahmad_mic_off';
-function appOff(k){ try{ return localStorage.getItem(k)==='1'; }catch(e){ return false; } }
+function appOff(k){ try{ var v=localStorage.getItem(k); return v==='1'; }catch(e){ return false; } }
 function setAppOff(k,v){ try{ localStorage.setItem(k, v?'1':'0'); }catch(e){} }
 function permState(name){
  return new Promise(function(res){
