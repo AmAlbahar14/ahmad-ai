@@ -3,7 +3,7 @@
    أي نشر جديد بيغيّر CACHE فيتحدث الكاش، والصفحة نفسها بتتجاب من الشبكة الأول.
    version.txt مستثنى من الكاش عشان التطبيق يعرف إن فيه نسخة جديدة. */
 
-var CACHE = 'ahmad-ai-91';
+var CACHE = 'ahmad-ai-92';
 var ASSETS = [
   './',
   './app.html',
@@ -49,16 +49,20 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
-  var isDoc = req.mode === 'navigate' ||
+  /* الملفات اللي فيها رقم النسخة والتصميم: الشبكة الأول دايماً، والكاش بس لو النت وقع.
+     قبل كده app.js كان بيتجاب من الكاش الأول، فالتحديث كان بيغيّر الصفحة ويسيب الجافاسكريبت القديم. */
+  var isFresh = req.mode === 'navigate' ||
               /\/$/.test(url.pathname) ||
-              /\/app\.html$/.test(url.pathname);
+              /\/app\.html$/.test(url.pathname) ||
+              /\/app\.js$/.test(url.pathname) ||
+              /\/style\.css$/.test(url.pathname) ||
+              /\/style2\.css$/.test(url.pathname) ||
+              /\/manifest\.webmanifest$/.test(url.pathname);
 
-  if(isDoc){
-    /* الشبكة الأول: أي نشر جديد بيحل محل النسخة القديمة في الكاش */
+  if(isFresh){
     e.respondWith(
       fetch(req,{cache:'no-store'}).then(function(res){
-        var copy = res.clone();
-        caches.open(CACHE).then(function(c){ c.put(req, copy); });
+        if(res && res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){}); }
         return res;
       }).catch(function(){
         return caches.match(req).then(function(m){ return m || caches.match('./app.html'); });
@@ -67,5 +71,6 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
+  /* الخطوط والأيقونات: من الكاش الأول عشان السرعة، والنت لو مفيش */
   e.respondWith(caches.match(req).then(function(m){ return m || fetch(req); }));
 });

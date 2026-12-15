@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='91';          // لازم يطابق version.txt في الموقع
+var BUILD='92';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:92,t:'التحديث بقى بينزل لوحده: التطبيق بيشوف النسخة الجديدة ويجيبها ويغيّر نفسه من غير ما تدوس حاجة، وزرار التحديث بقى بيمسح الكاش كله. قبل كده كان بيحدّث الصفحة ويسيب الجافاسكريبت القديم في الكاش، عشان كده كان بيفضل على النسخة القديمة.'},
  {b:91,t:'روابط مباشرة: app.html#voices بتوديك على طول لقايمة أصوات ElevenLabs مفتوحة، وapp.html#keys بتفتح الإعدادات على خانة مفتاح ElevenLabs. أي رابط تاني بيفتح التطبيق عادي من الأول.'},
  {b:90,t:'مفتاح ElevenLabs بقى ليه حالة ظاهرة تحت الخانة: بيقول المحفوظ طوله كام وشكله إيه، ولو المتصفح رفض يحفظ بيقول السبب ومساحة التطبيق. وزرارين: لزق من الحافظة، وامسح المفتاح من الجهاز. والاختبار بقى بيحفظ اللي في الخانة الأول وبعدين يختبره.'},
  {b:89,t:'اختبار مفتاح ElevenLabs بقى يقول الحقيقة: تحت الجملة العربية بيظهر رد الخدمة نفسه (HTTP وكود الخطأ ورسالتها) وشكل المفتاح اللي إنت حاطه، ومشكلة الشبكة بقت منفصلة عن رفض المفتاح. وزرار نسخ تفاصيل الاختبار.'},
@@ -1718,8 +1719,15 @@ return;
 }
 n.textContent='من كروم: ⋮ (التلات نقط فوق) ثم «إضافة إلى الشاشة الرئيسية» ثم «تثبيت».';
 };
-var swReg=null;
+var swReg=null, swReloaded=false;
 if('serviceWorker' in navigator){
+try{
+navigator.serviceWorker.addEventListener('controllerchange', function(){
+if(swReloaded) return;
+swReloaded=true;
+setTimeout(function(){ try{ location.reload(); }catch(e){} }, 80);
+});
+}catch(e){}
 window.addEventListener('load', function(){
 navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
 swReg=reg;
@@ -1889,7 +1897,7 @@ fetch('./version.txt?ts='+Date.now(),{cache:'no-store'})
 var v=String(t||'').trim();
 if(v && v!==BUILD){
 var nv=parseInt(v,10), nb=parseInt(BUILD,10);
-if(isNaN(nv)||isNaN(nb)||nv>nb) showUpdate(v);
+if(isNaN(nv)||isNaN(nb)||nv>nb){ if(!autoUpdate(v)) showUpdate(v); }
 }
 })
 .catch(function(){});
@@ -1907,6 +1915,39 @@ setTimeout(poll, 200);
 })();
 });
 }
+var AUTO_KEY='ahmad_autoupd';
+function nukeCaches(){
+if(!window.caches || !caches.keys) return Promise.resolve();
+return caches.keys().then(function(ks){
+return Promise.all(ks.map(function(k){ return caches.delete(k).catch(function(){}); }));
+}).catch(function(){});
+}
+function barText(t){
+var b=document.getElementById('updatebar');
+if(!b) return;
+var s=b.querySelector('span');
+if(s) s.textContent=t;
+}
+function autoUpdate(v){
+try{
+if(sessionStorage.getItem(AUTO_KEY)===String(v)) return false;
+sessionStorage.setItem(AUTO_KEY, String(v));
+}catch(e){}
+try{ saveChat(); }catch(e){}
+showUpdate(v);
+barText('بينزّل النسخة الجديدة ('+v+')…');
+var reg=null;
+var p=('serviceWorker' in navigator && navigator.serviceWorker.getRegistration)
+? navigator.serviceWorker.getRegistration().catch(function(){ return null; })
+: Promise.resolve(null);
+p.then(function(r){
+reg=r;
+if(reg && reg.update) return reg.update().catch(function(){});
+}).then(function(){ return waitSettled(reg); })
+.then(nukeCaches)
+.then(function(){ setTimeout(function(){ try{ location.reload(); }catch(e){} }, 150); });
+return true;
+}
 function doUpdate(){
 var btn=document.getElementById('updatebtn');
 if(btn){ btn.disabled=true; btn.textContent='بيحدث...'; }
@@ -1920,16 +1961,7 @@ regP.then(function(reg){
 if(!reg) return;
 if(reg.waiting){ try{ reg.waiting.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
 return reg.update().catch(function(){}).then(function(){ return waitSettled(reg); });
-}).then(function(){
-if(!window.caches) return;
-return caches.keys().then(function(ks){
-return Promise.all(ks.map(function(k){
-return caches.open(k).then(function(c){
-return Promise.all([c.delete('./app.html'), c.delete('./')]);
-}).catch(function(){});
-}));
-}).catch(function(){});
-}).then(done, done);
+}).then(nukeCaches).then(done, done);
 setTimeout(done, 8000);          /* ما نعلّقهوش لو حاجة اتأخرت */
 }
 document.getElementById('updatebtn').onclick=doUpdate;
