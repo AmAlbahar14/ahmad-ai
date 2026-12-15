@@ -279,7 +279,7 @@ window.__camSessionStart=function(cb){ if(noted){ startSession(cb); } else { sho
 window.__camSessionStop=stopSession;
 window.__camNoticeAck=function(){return noted;};
 window.__camAskNotice=function(cb){ showNote(cb); };
-window.__seePart=function(){var f=window.__camFrame();return f?[{inlineData:{mimeType:'image/jpeg',data:f.split(',')[1]}}]:null;};
+window.__seePart=function(){var f=window.__camFrame(); if(f) window.__lastFrame=f; var u=f||window.__lastFrame||null; return u?[{inlineData:{mimeType:'image/jpeg',data:u.split(',')[1]}}]:null;};
 window.__camFrame=function(){if(!live||!src)return null;if(Date.now()-lt<1500)return null;lt=Date.now();var w=src.videoWidth||720,h=src.videoHeight||960,c=document.createElement('canvas'),sc=Math.min(1,720/Math.max(w,h));c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);};
 })();
 </script>
