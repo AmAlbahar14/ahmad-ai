@@ -209,7 +209,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='82';          // لازم يطابق version.txt في الموقع
+var BUILD='83';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -278,6 +278,9 @@ return d;
 }
 function pickVoice(){
 var all=synth.getVoices()||[];
+var _want=''; try{ _want=localStorage.getItem(VNAME_KEY)||''; }catch(e){}
+if(_want){ for(var wi=0;wi<all.length;wi++){ if(all[wi] && all[wi].name===_want){ bestVoice=all[wi]; return; } } }
+
 var ar=all.filter(function(v){return v.lang && v.lang.toLowerCase().indexOf('ar')===0;});
 if(!ar.length){ bestVoice=null; return; }
 function score(v){
@@ -1654,19 +1657,79 @@ TARGET=null;
 a.splice(i,1); saveConvs(a);
 go('s-chat');
 };
+
+var VNAME_KEY='ahmad_voice_name';
+function voiceGender(v){
+ var n=String((v&&v.name)||'').toLowerCase();
+ var l=String((v&&v.lang)||'').toLowerCase();
+ if(/female|woman|girl|أنثى|انثى|نساء/.test(n)) return 'f';
+ if(/male|man|ذكر|رجال/.test(n)) return 'm';
+ var f=['laila','layla','salma','hala','zeina','zaynab','maryam','mariam','sara','sarah','aisha','aishah','hoda','huda','amira','nour','noor','fatima','yasmin','yasmine','zariyah','sana','rana','dalia','maha','reem','rim','lina','ghada','nesma','nesreen','shaimaa','hanan','iman','eman','salwa','sawsan','afaf','arwa','asma','basma','dana','dua','farida','heba','jamila','kamila','karima','lubna','madiha','muna','nadia','nawal','rabab','rawan','ruqayya','sahar','samira','shadia','souad','sumaya','tahani','wafa','warda','yasmeen','zahra','zainab','zoya'];
+ var m=['naayf','nayef','maged','magid','tarik','tariq','omar','umar','ali','ahmed','ahmad','hassan','hussein','khalid','khaled','mahmoud','mostafa','moustafa','mohamed','muhammad','youssef','yusuf','karim','kareem','sameer','samir','rashed','rashid','faisal','hamza','ibrahim','ismail','jamil','kamil','malik','mansour','nabil','qasim','ramzi','saleh','salim','shakir','sultan','waleed','walid','yasin','zaid','zafer','fadi','fahd','ghassan','hadi','hatem','imad','jamal','kamal','luay','maher','majid','marwan','mazen','mohsen','mounir','mustafa','nasser','osama','rami','saad','sami','shadi','suhail','tamer','wassim','yazan'];
+ for(var i=0;i<f.length;i++){ if(n.indexOf(f[i])>=0) return 'f'; }
+ for(var j=0;j<m.length;j++){ if(n.indexOf(m[j])>=0) return 'm'; }
+ return '';
+}
+function arabicVoices(){
+ var all=[]; try{ all=synth.getVoices()||[]; }catch(e){ all=[]; }
+ var ar=all.filter(function(v){ return v && v.lang && String(v.lang).toLowerCase().indexOf('ar')===0; });
+ return ar.map(function(v){ return {v:v, name:v.name, lang:v.lang, g:voiceGender(v)}; });
+}
+function voiceSample(v){
+ try{
+  stopSay();
+  var u=new SpeechSynthesisUtterance('أهلاً يا أحمد، أنا أحمد ai. الصوت ده شكله إيه؟');
+  u.lang=v.lang||'ar-EG'; u.voice=v; u.rate=0.97; u.pitch=1.02;
+  synth.speak(u);
+ }catch(e){}
+}
+window.pickVoiceName=function(name){
+ try{ localStorage.setItem(VNAME_KEY, name||''); }catch(e){}
+ bestVoice=null; pickVoice();
+ renderAccount();
+ try{ add('تم اختيار الصوت: '+name,'tag'); }catch(e){}
+};
+function voicePickerHTML(){
+ var list=arabicVoices();
+ if(!list.length) return '<div class="card"><b>الصوت</b><p>جهازك مش بيوفر أي صوت عربي للمتصفح. يعني مفيش اختيار ممكن، والتطبيق بيستخدم اللي عنده.</p></div>';
+ var hasF=list.some(function(x){return x.g==='f';}), hasM=list.some(function(x){return x.g==='m';});
+ var cur=localStorage.getItem(VNAME_KEY)||'';
+ var rows=list.map(function(x,i){
+  var tag=x.g==='f'?'ست':(x.g==='m'?'راجل':'مش معروف');
+  var sel=(x.name===cur)||(!cur && bestVoice && bestVoice.name===x.name);
+  return '<button class="rowline" data-vname="'+esc(x.name)+'"><span class="g">'+(sel?'✅ ':'')+esc(x.name)+' · '+tag+'</span><small>'+esc(x.lang)+'</small></button>'
+   +'<button class="rowline" data-vplay="'+esc(x.name)+'"><span class="g">🔊 اسمع عينة</span><small>'+(x.g==='f'?'ست':(x.g==='m'?'راجل':''))+'</small></button>';
+ }).join('');
+ var note='';
+ if(!hasF) note+='<p>جهازك مش بيعرض صوت عربي بصوت ست.</p>';
+ if(!hasM) note+='<p>جهازك مش بيعرض صوت عربي بصوت راجل.</p>';
+ return '<div class="card"><b>الصوت</b><p>دي الأصوات العربية اللي جهازك بيقول إنها موجودة. دوس على أي صوت تسمع عينة، ودوس على الاسم تختاره ويتحفظ.</p>'+note+rows+'</div>';
+}
+window.__bindVoicePicker=function(){
+ Array.prototype.slice.call(document.querySelectorAll('[data-vname]')).forEach(function(b){
+  b.onclick=function(){ window.pickVoiceName(b.getAttribute('data-vname')); };
+ });
+ Array.prototype.slice.call(document.querySelectorAll('[data-vplay]')).forEach(function(b){
+  b.onclick=function(){ var n=b.getAttribute('data-vplay'); var list=arabicVoices(); for(var i=0;i<list.length;i++){ if(list[i].name===n){ voiceSample(list[i].v); break; } } };
+ });
+};
+
 var NAME_KEY='ahmad_name';
 function renderAccount(){
 var box=document.getElementById('accountlist'); if(!box) return;
 var nm=localStorage.getItem(NAME_KEY)||'أحمد';
 var kp=keyProblem(key);
 box.innerHTML=
+voicePickerHTML()+
 '<div class="card"><b>الاسم</b><p id="accname">'+esc(nm)+'</p>'+
 '<button class="rowline" onclick="editName()"><span class="g">غيّر الاسم</span><small>✏️</small></button></div>'+
 '<div class="card"><b>المفتاح</b><p>'+(key?('محفوظ — '+(kp?('فيه مشكلة: '+kp):'شكله سليم')+'، طول '+key.length):'مفيش مفتاح محفوظ')+'</p>'+
 '<button class="rowline" onclick="openSheet()"><span class="g">إعدادات المفتاح والموديل والصوت</span><small>⚙</small></button></div>'+
 '<div class="card"><b>الصوت</b><p>'+(voiceOn?'الصوت شغال':'الصوت مقفول')+' — ردود الكتابة مش بتتقرا لوحدها؛ بتسمعها لما تدوس «اسمع الرد».</p>'+
 '<button class="rowline" onclick="toggleVoice();renderAccount()"><span class="g">'+(voiceOn?'اقفل الصوت':'شغّل الصوت')+'</span><small>🔊</small></button></div>'+
+''+
 '<div class="card"><b>النسخة</b><p>نسخة '+BUILD+' — التحديث من الإعدادات: «شوف تحديث جديد».</p></div>';
+try{ window.__bindVoicePicker(); }catch(e){}
 }
 window.editName=function(){
 var nm=prompt('اسمك إيه؟', localStorage.getItem(NAME_KEY)||'أحمد');
