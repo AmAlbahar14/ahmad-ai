@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='88';          // لازم يطابق version.txt في الموقع
+var BUILD='89';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:89,t:'اختبار مفتاح ElevenLabs بقى يقول الحقيقة: تحت الجملة العربية بيظهر رد الخدمة نفسه (HTTP وكود الخطأ ورسالتها) وشكل المفتاح اللي إنت حاطه، ومشكلة الشبكة بقت منفصلة عن رفض المفتاح. وزرار نسخ تفاصيل الاختبار.'},
  {b:88,t:'صوت ElevenLabs اختياري بمفتاح لوحده: تسمع عينات الأصوات من «حسابي» قبل ما تختار، وتشوف استخدمت كام حرف من رصيدك. لو مفيش مفتاح أو الخدمة وقعت أو الحروف خلصت، بيرجع لصوت تليفونك ويقولك ليه.'},
  {b:84,t:'الإعدادات اتقسمت أقسام، المحادثات بقى فيها بحث وحذف وإعادة تسمية، معاينة الصورة قبل الإرسال، اختيار لغتين في الترجمة، الكود في الردود بيتنسق، ورسائل الأخطاء بقت بكلام بسيط.'},
  {b:83,t:'اختيار الصوت من «حسابي» مع عينة لكل صوت، ومكتوب جنب كل صوت ست ولا راجل.'},
@@ -469,7 +470,8 @@ return '';
 }
 function elErrText(st){
 if(st==='quota_exceeded') return 'حروف ElevenLabs خلصت';
-if(st==='invalid_api_key' || st==='needs_authorization') return 'مفتاح ElevenLabs مش مقبول';
+if(st==='invalid_api_key') return 'مفتاح ElevenLabs مش مقبول';
+if(st==='needs_authorization') return 'المفتاح مش واصل للخدمة خالص';
 if(st==='missing_permissions') return 'المفتاح مش مسموح له يقرا الرصيد';
 if(st==='voice_not_found') return 'الصوت اللي مختاره مش موجود';
 if(st==='max_character_limit_exceeded') return 'الرد أطول من حد ElevenLabs';
@@ -481,6 +483,93 @@ var h={};
 var k=elKey(); if(k) h['xi-api-key']=k;
 if(post) h['Content-Type']='application/json';
 return h;
+}
+var elKeyState='', elLastDetail='';
+function elMask(k){
+if(!k) return '—';
+if(k.length<=12) return k;
+return k.slice(0,6)+'…'+k.slice(-4);
+}
+function elShape(k){
+var p=[];
+if(!/^sk_/.test(k)) p.push('مش بيبدأ بـ sk_');
+if(k.length!==51) p.push('طوله '+k.length+' حرف بدل 51');
+if(/\s/.test(k)) p.push('فيه مسافة');
+if(/["'`]/.test(k)) p.push('فيه علامة تنصيص');
+if(/[^\x20-\x7E]/.test(k)) p.push('فيه حرف مش إنجليزي');
+return p;
+}
+function elGet(path, key){
+var h={};
+if(key) h['xi-api-key']=key;
+return fetch('https://api.elevenlabs.io'+path,{headers:h})
+.then(function(r){
+return r.text().then(function(t){
+var j=null, code='', msg='';
+try{ j=JSON.parse(t); var d=(j && j.detail)||{}; code=d.status||d.code||''; msg=d.message||''; }
+catch(e){ msg=String(t||'').slice(0,140); }
+return {http:r.status, code:code, message:msg, json:j};
+});
+}, function(e){
+return {threw:true, errName:(e && e.name)||'Error', errMsg:String((e && e.message)||e).slice(0,90)};
+});
+}
+function elStepText(path, r){
+var head='GET '+path+' → ';
+if(!r) return head+'—';
+if(r.threw) return head+'مفيش رد ('+r.errName+')';
+return head+'HTTP '+r.http+(r.code?(' '+r.code):'')+(r.message?(' · '+r.message):'');
+}
+function elDetailLine(p){
+var lines=[];
+(p.steps||[]).forEach(function(s){ lines.push(elStepText(s.path, s.r)); });
+var sh=[];
+if(!/^sk_/.test(p.key)) sh.push('no sk_ prefix');
+if(p.len!==51) sh.push('len!=51');
+if(/\s/.test(p.key)) sh.push('has space');
+if(/["'`]/.test(p.key)) sh.push('has quote');
+if(/[^\x20-\x7E]/.test(p.key)) sh.push('non-ascii');
+lines.push('key '+p.len+' chars · '+elMask(p.key)+(sh.length?(' · shape: '+sh.join(', ')):''));
+return lines.join('\n');
+}
+function elSentence(p){
+if(p.kind==='nokey') return 'مفيش مفتاح ElevenLabs محفوظ. اكتبه في الخانة اللي فوق واضغط حفظ الأول.';
+if(p.shape && p.shape.length) return 'المفتاح شكله مش مظبوط ('+p.shape.join('، ')+'). اتأكد إنك نسخته كامل من صفحة المفاتيح.';
+var r0=(p.steps && p.steps[0] && p.steps[0].r)||{};
+if(p.kind==='net') return 'مفيش رد من ElevenLabs خالص — دي مشكلة شبكة أو المتصفح منع الطلب، ومش معناه إن المفتاح غلط.';
+if(p.kind==='bad'){
+if(r0.code==='needs_authorization') return 'المفتاح مش واصل للخدمة خالص — المتصفح مش بيبعته.';
+return 'ElevenLabs رفض المفتاح ده.';
+}
+if(p.kind==='http') return 'ElevenLabs رد بـ HTTP '+(r0.http||'?')+(r0.code?(' ('+r0.code+')'):'')+'.';
+if(p.kind==='perms') return 'المفتاح شغال، بس مش مسموح له يقرا الرصيد. الحروف تشوفها من موقعهم.';
+if(p.kind==='usage-net') return 'المفتاح شغال، بس مقدرتش أقرا الرصيد دلوقتي (مشكلة شبكة).';
+if(p.kind==='usage-http'){ var r1=(p.steps[1]&&p.steps[1].r)||{}; return 'المفتاح شغال، والرصيد رد بـ HTTP '+(r1.http||'?')+(r1.code?(' ('+r1.code+')'):'')+'.'; }
+if(p.kind==='ok'){
+var n=(p.steps[0]&&p.steps[0].n)||0;
+return 'المفتاح شغال. الخدمة عندها '+n+' صوت، واستخدمت '+elNum(p.used)+' من '+elNum(p.limit)+' حرف الشهر ده.';
+}
+return 'مش عارف أقول حاجة عن المفتاح دلوقتي.';
+}
+function elProbe(){
+var k=elKey();
+var out={key:k, len:k.length, shape:elShape(k), steps:[]};
+if(!k){ out.kind='nokey'; return Promise.resolve(out); }
+return elGet('/v1/voices', k).then(function(v){
+out.steps.push({path:'/v1/voices', r:v, n:(v.json && v.json.voices)?v.json.voices.length:0});
+if(v.threw){ out.kind='net'; return out; }
+if(v.http!==200){ out.kind=(v.http===401)?'bad':'http'; return out; }
+return elGet('/v1/user/subscription', k).then(function(u){
+out.steps.push({path:'/v1/user/subscription', r:u});
+if(u.threw){ out.kind='usage-net'; return out; }
+if(u.http!==200){ out.kind=(u.code==='missing_permissions')?'perms':((u.http===401)?'bad':'usage-http'); return out; }
+out.kind='ok';
+out.used=(u.json && u.json.character_count)||0;
+out.limit=(u.json && u.json.character_limit)||0;
+out.reset=(u.json && u.json.next_character_count_reset_unix)||0;
+return out;
+});
+});
 }
 function elFetchVoices(){
 function go(withKey){
@@ -508,23 +597,22 @@ return elVoices;
 });
 }
 function elFetchUsage(){
-if(!elKey()){ elUsage=null; elUsageErr=''; return Promise.resolve(null); }
-return fetch('https://api.elevenlabs.io/v1/user/subscription',{headers:elHeaders(false)})
-.then(function(r){
-if(r.ok) return r.json().then(function(d){
-elUsage={used:(d.character_count||0), limit:(d.character_limit||0), reset:(d.next_character_count_reset_unix||0), tier:(d.tier||'')};
-elUsageErr='';
+if(!elKey()){ elUsage=null; elUsageErr=''; elKeyState='nokey'; elLastDetail=''; return Promise.resolve(null); }
+var k=elKey();
+return elGet('/v1/user/subscription', k).then(function(r){
+var p={key:k, len:k.length, shape:elShape(k), steps:[{path:'/v1/user/subscription', r:r}]};
+elLastDetail=elDetailLine(p);
+if(r.threw){ elKeyState='net'; elUsageErr=elSentence({kind:'net', steps:p.steps}); return null; }
+if(r.http===200 && r.json){
+elUsage={used:(r.json.character_count||0), limit:(r.json.character_limit||0), reset:(r.json.next_character_count_reset_unix||0), tier:(r.json.tier||'')};
+elUsageErr=''; elKeyState='ok';
 try{ localStorage.setItem(EL_USAGE, JSON.stringify(elUsage)); }catch(e){}
 return elUsage;
-});
-return r.text().then(function(t){
-var st='';
-try{ var d=JSON.parse(t); st=(d.detail&&(d.detail.status||d.detail.code))||''; }catch(e){}
-elUsageErr=elErrText(st)||('HTTP '+r.status);
+}
+elKeyState=(r.code==='missing_permissions')?'perms':((r.http===401)?'bad':'http');
+elUsageErr=elSentence({kind:elKeyState, steps:p.steps});
 return null;
 });
-})
-.catch(function(){ elUsageErr='مش قادر أوصل للخدمة'; return null; });
 }
 function elTtsOnce(vid, text, mdl){
 var url='https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(vid);
@@ -536,6 +624,7 @@ var st='', msg='';
 try{ var d=JSON.parse(t); var det=d.detail||{}; st=det.status||det.code||''; msg=det.message||''; }catch(e){ msg=String(t||'').slice(0,140); }
 var rs=elErrText(st);
 if(!rs && /librar/i.test(msg)) rs='الصوت ده من مكتبة الأصوات، والحساب المجاني مش مسموح له يستخدمه من التطبيق';
+elLastDetail='POST /v1/text-to-speech/'+vid+' → HTTP '+r.status+(st?(' '+st):'')+(msg?(' · '+msg):'');
 return {reason:rs||('ElevenLabs: HTTP '+r.status), status:st, message:msg, modelProblem:(/model/i.test(st)||/model/i.test(msg))};
 });
 });
@@ -975,7 +1064,7 @@ var el=document.getElementById('diagfull');
 if(el) el.textContent=failText();
 }
 function failText(){
-return 'نسخة '+BUILD+'\n\n'+callLogText()+'\n\nكود: '+(lastFail.code||'—')+'\nالوقت: '+(lastFail.at||'—')+'\nالطلب: '+(lastFail.url||'—')+'\nالتفاصيل: '+(lastFail.raw||'—')+'\nمفتاح: '+((keyProblem(key)||'سليم')+' طول '+String(key||'').length);
+return 'نسخة '+BUILD+'\n\nElevenLabs:\n'+(elLastDetail||'—')+'\n\n'+callLogText()+'\n\nكود: '+(lastFail.code||'—')+'\nالوقت: '+(lastFail.at||'—')+'\nالطلب: '+(lastFail.url||'—')+'\nالتفاصيل: '+(lastFail.raw||'—')+'\nمفتاح: '+((keyProblem(key)||'سليم')+' طول '+String(key||'').length);
 }
 function keyProblem(k){
 if(!k) return 'missing';
@@ -1464,22 +1553,48 @@ function(e){ return msg.join(' — ')+' — الصوت وصل بس مش بيتش
 var _elt=document.getElementById('eltest');
 if(_elt) _elt.onclick=function(){
 var out=document.getElementById('elout');
-function say(t){ if(out) out.textContent=t; }
-if(!elKey()){ say('مفيش مفتاح ElevenLabs محفوظ. اكتبه في الخانة اللي فوق واضغط حفظ الأول.'); return; }
-say('بجرب المفتاح…');
-elFetchUsage().then(function(u){
-if(!u && elUsageErr && elUsageErr!=='المفتاح مش مسموح له يقرا الرصيد'){
-say('المفتاح مش شغال: '+elUsageErr+'. اتأكد إنك لصقته كامل من صفحة المفاتيح.');
-return;
+function say(t, d){
+if(out){
+out.textContent='';
+var l1=document.createElement('div'); l1.textContent=t; out.appendChild(l1);
+if(d){
+var l2=document.createElement('div');
+l2.style.cssText='direction:ltr;text-align:left;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.8;margin-top:6px;white-space:pre-wrap;word-break:break-word';
+l2.textContent=d; out.appendChild(l2);
 }
-return elFetchVoices().then(function(vs){
-var t='المفتاح شغال. الخدمة عندها '+vs.length+' صوت';
-if(u) t+='، واستخدمت '+elNum(u.used)+' من '+elNum(u.limit)+' حرف الشهر ده.';
-else t+='، بس المفتاح مش مسموح له يقرا الرصيد، فهتشوف الحروف من موقعهم.';
-say(t);
+}
+elLastDetail=d||'';
+};
+if(!elKey()){ elKeyState='nokey'; elUsageErr=''; elLastDetail=''; say('مفيش مفتاح ElevenLabs محفوظ. اكتبه في الخانة اللي فوق واضغط حفظ الأول.'); return; }
+say('بجرب المفتاح…');
+elProbe().then(function(p){
+var line=elDetailLine(p);
+say(elSentence(p), line);
+elKeyState=p.kind;
+if(p.kind==='ok'){
+elUsage={used:p.used, limit:p.limit, reset:p.reset, tier:''};
+elUsageErr='';
+try{ localStorage.setItem(EL_USAGE, JSON.stringify(elUsage)); }catch(e){}
+elFetchVoices();
+} else if(p.kind!=='nokey'){
+elUsageErr=elSentence(p);
+}
 try{ renderAccount(); }catch(e){}
+}, function(){
+say('الاختبار نفسه وقع. جرب تاني.', 'probe failed');
 });
-});
+};
+var _elc=document.getElementById('elcopy');
+if(_elc) _elc.onclick=function(){
+var t=elLastDetail||'';
+if(!t){ if(document.getElementById('elout')) document.getElementById('elout').textContent='اعمل الاختبار الأول.'; return; }
+function done(ok){
+var b=document.getElementById('elcopy'); if(!b) return;
+var old=b.textContent;
+b.textContent=ok?'اتنسخ ✓':'مقدرتش أنسخ';
+setTimeout(function(){ b.textContent=old; },1800);
+}
+try{ navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(false);}); }catch(e){ done(false); }
 };
 document.getElementById('ttstest').onclick=function(){
 primeAudio();
@@ -2084,7 +2199,8 @@ function elVoiceCardHTML(){
 var k=elKey(), why='';
 if(engine==='elevenlabs'){
 if(!k) why='انت مختار ElevenLabs بس مفيش مفتاح محفوظ، فبيرد بصوت تليفونك.';
-else if(elUsageErr==='مفتاح ElevenLabs مش مقبول') why='مفتاح ElevenLabs مش مقبول، فبيرد بصوت تليفونك لحد ما تحط مفتاح صح.';
+else if(elKeyState==='bad') why='ElevenLabs رفض المفتاح، فبيرد بصوت تليفونك لحد ما تحط مفتاح صح.';
+else if(elKeyState==='net') why='مش قادر أوصل لـ ElevenLabs دلوقتي، فبيرد بصوت تليفونك.';
 else if(elUsage && elUsage.limit && elUsage.used>=elUsage.limit) why='حروف ElevenLabs خلصت للشهر ده، فبيرد بصوت تليفونك لحد ما الرصيد يتجدد.';
 else why='بيرد بصوت ElevenLabs'+(elVoiceName()?(' — '+esc(elVoiceName())):'')+'.';
 } else if(engine==='gemini' && key){ why='بيرد بصوت Gemini الواقعي.'; }
