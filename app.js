@@ -200,7 +200,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='72';          // لازم يطابق version.txt في الموقع
+var BUILD='73';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -1004,6 +1004,7 @@ stopRec();
 stopSay();
 setMode('idle');
 }
+window.__endSeeSession=function(){ try{ stopAll(); }catch(e){} };
 orb.onclick=function(){
 primeAudio();
 if(mode==='speak'){
