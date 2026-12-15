@@ -9,9 +9,12 @@
 <label for="mdl">الموديل</label><select id="mdl"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (أسرع)</option><option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option></select>
 <div class="note">المفتاح بيتحفظ في المتصفح بتاعك بس. تجيبه من aistudio.google.com/apikey</div></div>
 <div class="sect"><div class="sect-h">🔊 الصوت</div>
-<label for="eng">نوع الصوت</label><select id="eng"><option value="browser">صوت المتصفح</option><option value="gemini">صوت واقعي (Gemini)</option></select>
+<label for="eng">نوع الصوت</label><select id="eng"><option value="browser">صوت المتصفح</option><option value="gemini">صوت واقعي (Gemini)</option><option value="elevenlabs">صوت ElevenLabs</option></select>
 <button class="no" id="ttstest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار الصوت الواقعي</button><div class="note" id="ttsout"></div>
-<div class="note">اختيار الصوت نفسه (ست / راجل) من «حسابي».</div></div>
+<label for="elkey" style="margin-top:14px">مفتاح ElevenLabs (اختياري)</label><input id="elkey" type="password" placeholder="sk_..." dir="ltr" style="direction:ltr;text-align:left">
+<div class="note">ده مفتاح تاني خالص غير مفتاح Gemini اللي فوق. مفتاح Gemini بيشغّل الردود، ومفتاح ElevenLabs بيشغّل الصوت بس. لو مش حاططه، أو الخدمة وقعت، التطبيق بيرجع يكلم بصوت تليفونك. المفتاح بيتحفظ في متصفحك بس ومش بيتبعت لحد غير الخدمة نفسها.</div>
+<button class="no" id="eltest" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;font-weight:700">اختبار مفتاح ElevenLabs</button><div class="note" id="elout"></div>
+<div class="note">اختيار الصوت نفسه من «حسابي» — فيه عينة تسمعها لكل صوت قبل ما تختار.</div></div>
 <div class="sect"><div class="sect-h">الأذونات والصور</div>
 <button class="no" id="perms" style="width:100%;padding:12px;border-radius:12px;font-weight:700">الأذونات والصور</button>
 <div class="note">الكاميرا والمايك والصور كلهم من هنا.</div></div>
