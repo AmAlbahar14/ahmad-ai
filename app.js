@@ -83,7 +83,7 @@ if(stu>0) return 'study';
 return '';
 }
 var REF_BLOCK='';
-function systemFor(dom){
+function systemFor(dom, askText){
 var base=SYSTEM+SYSTEM_ACC;
 if(dom==='med') base+=SYSTEM_MED;
 else if(dom==='study') base+=SYSTEM_STUDY;
@@ -91,7 +91,10 @@ if(typeof chatMode!=='undefined' && chatMode && MODE_LINE[chatMode]){
 base+=MODE_LINE[chatMode];
 if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+'.';
 }
-try{ if(window.__camLive&&window.__camLive()) base+='\nلو الكاميرا شغالة ومع السؤال صورة: سلّم عليه ورد على سؤاله عادي زي أي كلام، من غير أي تعليق على الصورة. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم من نفسك؛ الكلام عنهم بس لما هو يسأل عنهم. لو هو سأل عن هدومه، قيّم القطعة واللون والقصة والمقاس من اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
+try{ if(window.__camLive&&window.__camLive()) var _q=String(askText||'');
+var _askLook=/(لبس|هدوم|لابس|لايس|شكل|شكلي|ستايل|قميص|تيشيرت|بنطلون|جاكيت|جزمه|جزمة|كوتشي|لون|الوان|ألوان|مقاس|شعري|شعر|دقني|لحيتي|وزني|جسمي|هيئتي|منظري)/.test(_q);
+base+='\nمع السؤال في الكاميرا صورة. القاعدة الأساسية: سلّم عليه ورد على سؤاله هو بس، زي أي كلام عادي، وما تعلّقش على الصورة خالص. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.';
+if(_askLook) base+='\nهو سأل عن شكله أو هدومه، فقيّم القطعة واللون والقصة والمقاس من اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
 }
 var refSeen={};
 function jget(url,ms){
@@ -200,7 +203,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='76';          // لازم يطابق version.txt في الموقع
+var BUILD='77';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -661,7 +664,7 @@ function buildBody(t, parts, dom, cap, noThink){
 var H=curHist||hist;
 var deep=(dom==='med' || dom==='study');
 return JSON.stringify({
-systemInstruction:{parts:[{text:systemFor(dom)}]},
+systemInstruction:{parts:[{text:systemFor(dom,t)}]},
 contents:H.concat([{role:'user',parts:(parts && parts.length) ? parts : [{text:t}]}]),
 generationConfig: (function(){
 var gc={
