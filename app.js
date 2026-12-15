@@ -91,7 +91,7 @@ if(typeof chatMode!=='undefined' && chatMode && MODE_LINE[chatMode]){
 base+=MODE_LINE[chatMode];
 if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+'.';
 }
-try{ if(window.__camLive&&window.__camLive()) base+='\nمع السؤال في صورة من الكاميرا: استخدم الصورة بس لو السؤال محتاجها، وما تتكلمش عن شكله ولا لبسه ولا المكان من نفسك، وما تقيّمش حد من غير ما يسأل. لو هو سأل عن لبسه، قيّم القطعة واللون والقصة والمقاس على اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
+try{ if(window.__camLive&&window.__camLive()) base+='\nلو الكاميرا شغالة ومع السؤال صورة: سلّم عليه ورد على سؤاله عادي زي أي كلام، من غير أي تعليق على الصورة. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم من نفسك؛ الكلام عنهم بس لما هو يسأل عنهم. لو هو سأل عن هدومه، قيّم القطعة واللون والقصة والمقاس من اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
 }
 var refSeen={};
 function jget(url,ms){
@@ -200,7 +200,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='75';          // لازم يطابق version.txt في الموقع
+var BUILD='76';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
