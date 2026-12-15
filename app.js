@@ -84,6 +84,12 @@ return '';
 }
 var REF_BLOCK='';
 function systemFor(dom, askText){
+if(typeof chatMode!=='undefined' && chatMode==='trans'){
+return 'انت مترجم محترف. مهمتك الوحيدة: ترجم النص اللي المستخدم بيكتبه للغة: '+trLang()+' .\n'
++'قواعد: اكتب الترجمة بس، من غير أي كلمة زيادة، ولا تحية، ولا تعليق، ولا سؤال، ولا رد على المحتوى، ولا إيموجي، ولا ماركداون، ولا شرح. '
++'لو النص كلمة واحدة ترجمها كلمة واحدة. لو النص جملة ترجمها جملة. متضيفش حاجة من عندك ومتسيبش حاجة. '
++'لو النص فيه أكتر من لغة، ترجمه كله للغة الهدف. لو مش فاهم كلمة، ترجمها زي ما هي. ممنوع ترد بأي لغة تانية غير الترجمة.';
+}
 var base=SYSTEM+SYSTEM_ACC;
 if(dom==='med') base+=SYSTEM_MED;
 else if(dom==='study') base+=SYSTEM_STUDY;
@@ -93,7 +99,7 @@ if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+'.'
 }
 try{ if(window.__camLive&&window.__camLive()) var _q=String(askText||'');
 var _askLook=/(لبس|هدوم|لابس|لايس|شكل|شكلي|ستايل|قميص|تيشيرت|بنطلون|جاكيت|جزمه|جزمة|كوتشي|لون|الوان|ألوان|مقاس|شعري|شعر|دقني|لحيتي|وزني|جسمي|هيئتي|منظري)/.test(_q);
-base+='\nمع السؤال في الكاميرا صورة. القاعدة الأساسية: سلّم عليه ورد على سؤاله هو بس، زي أي كلام عادي، وما تعلّقش على الصورة خالص. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.';
+base+='\nمع السؤال في الكاميرا صورة. القاعدة الأساسية: لو هو سلّم بس، رد بتحية قصيرة جداً. لو سأل سؤال أو طلب حاجة، ارد على السؤال أو الطلب نفسه على طول، من غير تحية ولا مقدمة ولا كلام عن الصورة. ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.ممنوع توصف الصورة أو تقول شايف إيه، وممنوع تعلّق على شكله أو هدومه أو المكان أو تدّي رأي فيهم، وممنوع تقييم أو اقتراح ستايل، إلا لو سؤاله هو نفسه عن شكله أو هدومه.';
 if(_askLook) base+='\nهو سأل عن شكله أو هدومه، فقيّم القطعة واللون والقصة والمقاس من اللي شايفه فعلاً، وبعدين اقترح ستايل واحد أنسب ليه في سطر، من غير قوايم ولا كلام موضة عام.'; }catch(e){} return base+REF_BLOCK;
 }
 var refSeen={};
@@ -203,7 +209,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='77';          // لازم يطابق version.txt في الموقع
+var BUILD='79';          // لازم يطابق version.txt في الموقع
 var chat=document.getElementById('chat');
 var vchat=document.getElementById('vchat');
 var TARGET=null;                 /* فين الرسالة تتحط: الشات الكتابي أو الصوتي */
@@ -668,7 +674,7 @@ systemInstruction:{parts:[{text:systemFor(dom,t)}]},
 contents:H.concat([{role:'user',parts:(parts && parts.length) ? parts : [{text:t}]}]),
 generationConfig: (function(){
 var gc={
-temperature: dom==='med' ? 0.3 : (dom==='study' ? 0.45 : 0.9),
+temperature: (typeof chatMode!=='undefined' && chatMode==='trans') ? 0.2 : (dom==='med' ? 0.3 : (dom==='study' ? 0.45 : 0.9)),
 maxOutputTokens: cap || (window.__capNext || (deep ? 4096 : 2048))
 };
 if(!noThink && deep && thinkMode!=='none') gc.thinkingConfig={thinkingBudget:0};
