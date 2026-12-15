@@ -208,9 +208,10 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='90';          // لازم يطابق version.txt في الموقع
+var BUILD='91';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
+ {b:91,t:'روابط مباشرة: app.html#voices بتوديك على طول لقايمة أصوات ElevenLabs مفتوحة، وapp.html#keys بتفتح الإعدادات على خانة مفتاح ElevenLabs. أي رابط تاني بيفتح التطبيق عادي من الأول.'},
  {b:90,t:'مفتاح ElevenLabs بقى ليه حالة ظاهرة تحت الخانة: بيقول المحفوظ طوله كام وشكله إيه، ولو المتصفح رفض يحفظ بيقول السبب ومساحة التطبيق. وزرارين: لزق من الحافظة، وامسح المفتاح من الجهاز. والاختبار بقى بيحفظ اللي في الخانة الأول وبعدين يختبره.'},
  {b:89,t:'اختبار مفتاح ElevenLabs بقى يقول الحقيقة: تحت الجملة العربية بيظهر رد الخدمة نفسه (HTTP وكود الخطأ ورسالتها) وشكل المفتاح اللي إنت حاطه، ومشكلة الشبكة بقت منفصلة عن رفض المفتاح. وزرار نسخ تفاصيل الاختبار.'},
  {b:88,t:'صوت ElevenLabs اختياري بمفتاح لوحده: تسمع عينات الأصوات من «حسابي» قبل ما تختار، وتشوف استخدمت كام حرف من رصيدك. لو مفيش مفتاح أو الخدمة وقعت أو الحروف خلصت، بيرجع لصوت تليفونك ويقولك ليه.'},
@@ -2393,6 +2394,7 @@ go('s-home');
 (function(){
 var w=document.getElementById('welc'); if(!w) return;
 if(/[?&]nowelc=1/.test(String(location.search))){ try{ w.remove(); }catch(e){} return; }
+try{ if(location.hash){ w.remove(); return; } }catch(e){}
 try{ if(sessionStorage.getItem('welc_seen')){ w.remove(); return; } sessionStorage.setItem('welc_seen','1'); }catch(e){}
 var t=setTimeout(hide,1250);
 function hide(){ clearTimeout(t); if(!w || w.classList.contains('out')) return; w.classList.add('out'); setTimeout(function(){ try{ w.remove(); }catch(e){} },420); }
@@ -2434,3 +2436,49 @@ if(key) fetchModelIds();           // نعرف المفتاح بيقدر على 
 if(!key) add('لسه مفيش مفتاح. دوس على الترس فوق وحط مفتاح Gemini المجاني.','err notice');
 
 window.__appReady=1;
+
+/* ===== روابط مباشرة: #voices توديك لقايمة أصوات ElevenLabs، #keys تفتح الإعدادات على خانة المفتاح ===== */
+function elCardNode(){
+var cards=[].slice.call(document.querySelectorAll('#accountlist .card'));
+for(var i=0;i<cards.length;i++){ if(/صوت ElevenLabs/.test(cards[i].textContent||'')) return cards[i]; }
+return null;
+}
+function elScrollCard(){
+var c=elCardNode();
+if(c){ try{ c.scrollIntoView({block:'start'}); }catch(e){} }
+}
+function hashRoute(){
+var h='';
+try{ h=String(location.hash||'').replace(/^#\/?/,'').toLowerCase(); }catch(e){ h=''; }
+if(h==='voices'){
+try{ var _sh=document.getElementById('sheet'); if(_sh) _sh.classList.remove('on'); }catch(e){}
+elShowAll=true;
+try{ renderAccount(); }catch(e){}
+try{ go('s-account'); }catch(e){}
+setTimeout(elScrollCard,50);
+setTimeout(function(){
+try{ elFetchVoices().then(function(){ try{ renderAccount(); }catch(e){} setTimeout(elScrollCard,80); },function(){}); }catch(e){}
+},250);
+setTimeout(elScrollCard,1400);
+return true;
+}
+if(h==='keys'){
+try{ openSheet(); }catch(e){}
+setTimeout(function(){
+var f=document.getElementById('elkey');
+if(f){
+try{ f.scrollIntoView({block:'center'}); }catch(e){}
+try{ f.focus(); }catch(e){}
+}
+},120);
+setTimeout(function(){
+var f=document.getElementById('elkey');
+if(f && document.activeElement!==f){ try{ f.focus(); }catch(e){} }
+},900);
+return true;
+}
+return false;
+}
+window.__hashRoute=hashRoute;
+try{ window.addEventListener('hashchange',function(){ hashRoute(); }); }catch(e){}
+setTimeout(function(){ try{ hashRoute(); }catch(e){} },30);
