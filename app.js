@@ -3,10 +3,11 @@ var K='ahmad_key', M='ahmad_model', V='ahmad_voice';
 var CHAT_KEY='ahmad_chat', HIST_KEY='ahmad_hist';
 var CHAT_KEY_V='ahmad_chat_voice', HIST_KEY_V='ahmad_hist_voice';
 var key=localStorage.getItem(K)||'';
-var model=localStorage.getItem(M)||'gemini-4-hydrogen';
+var model=localStorage.getItem(M)||'gemini-3.5-flash-lite';
 try{
-if(!localStorage.getItem('ahmad_model_def') && (model==='gemini-3.5-flash-lite' || !localStorage.getItem(M))){
-model='gemini-4-hydrogen'; localStorage.setItem(M, model); localStorage.setItem('ahmad_model_def','4h');
+if(localStorage.getItem('ahmad_model_def')==='4h'){
+if(model==='gemini-4-hydrogen'){ model='gemini-3.5-flash-lite'; localStorage.setItem(M, model); }
+localStorage.removeItem('ahmad_model_def');
 }
 }catch(e){}
 var voiceOn=localStorage.getItem(V)!=='0';
@@ -21,7 +22,7 @@ var SYSTEM_ACC='\n\nقواعد الدقة والعمق في كل إجابة:\n'+
 '٤) في المواضيع اللي فيها كذا رأي، اذكر الرأي الأشهر والاختلاف في سطر.\n'+
 '٥) لو السؤال واسع أو ناقص، اسأل سؤال توضيحي واحد قصير بدل ما تخمن.\n'+
 '';
-var STRONG_MODEL='gemini-4-hydrogen';
+var STRONG_MODEL='gemini-3.8-flash';
 var SAFE_MODEL='gemini-3.5-flash-lite';
 var MODELS_KEY='ahmad_models';
 var modelIds=[];
@@ -192,10 +193,6 @@ if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+(tr
 }
 if(CUR_SRC!=='tr' && !dom && chatMode!=='trans'){
 base+=VARY_RULE;
-try{
-var _pv=memPrev(askText);
-if(_pv) base+='\n\nردك السابق على سؤال قريب من ده كان: "'+String(_pv.a).replace(/"/g,'')+'"\nلو السؤال ده مكرر: نفس الحقائق بالظبط، بس ممنوع تكرر نفس الجمل ولا نفس الافتتاحية ولا نفس الترتيب — قولها بطريقة تانية خالص.';
-}catch(e){}
 base+='\n\nزاوية الرد المطلوبة دلوقتي: '+varyAngle()+HARD_VARY;
 }
 try{ if(hasImage) base+='\nمع رسالته صورة من الكاميرا. استخدمها بس عشان تفهم سؤاله، ورد على اللي هو سأله هو. متتكلمش عن الصورة ولا عن شكله ولا عن المكان.'; }catch(e){} return base+REF_BLOCK;
@@ -307,7 +304,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='97';          // لازم يطابق version.txt في الموقع
+var BUILD='98';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
  {b:95,t:'كل صوت بقى ليه زرار «اختار الصوت ده» واضح، والصوت المختار بيظهر «الصوت المختار ✓» والزرار مقفول. أول ما تختار صوت، الصوت بيتحول لـ ElevenLabs على طول، والصوت المختار بيتحدّث فوق القايمة فوراً.'},
@@ -388,6 +385,7 @@ var curCtrl=null;
 var TEXT={idle:'تحدث الآن ...', listen:'بسمعك... اتكلم', think:'بيفكر...', speak:'بيرد عليك...'};
 function setMode(m){
 mode=m;
+if(m==='think') THINK_T0=Date.now();
 stateEl.textContent=(m==='idle')?'':(TEXT[m]||'');
 try{ stateEl.style.display=(m==='idle')?'none':'block'; stateEl.setAttribute('data-mode',m); }catch(e){}
 orb.className=(m==='idle')?'':m;
@@ -910,6 +908,20 @@ var el=document.getElementById('diag');
 if(el) el.textContent='آخر رد: '+lastDiag;
 }
 function err(detail){ var e=new Error(detail); e.detail=detail; return e; }
+function appCatch(where, e){
+try{
+var msg=String((e && (e.message || e.reason || e)) || 'مش معروف').slice(0,180);
+diag('خطأ '+where, msg);
+if(mode==='think'){ setMode('idle'); }
+if(typeof lastAppErr!=='string' || lastAppErr!==msg){
+lastAppErr=msg;
+add('حصلت مشكلة في التطبيق. جرب تبعته تاني، ولو كررت ابعتلي الرسالة دي: '+msg,'err');
+}
+}catch(x){}
+}
+var lastAppErr='';
+try{ window.addEventListener('error', function(ev){ appCatch('في التطبيق', ev && (ev.error || ev.message)); }); }catch(e){}
+try{ window.addEventListener('unhandledrejection', function(ev){ appCatch('في الرد', ev && ev.reason); }); }catch(e){}
 function getCtx(){
 var AC=window.AudioContext || window.webkitAudioContext;
 if(!AC) return null;
@@ -1270,8 +1282,6 @@ generationConfig: (function(){
 var _soc=(CUR_SRC!=='tr' && !dom && isSocialAsk(t));
 var gc={
 temperature: (CUR_SRC==='tr') ? 0.2 : (dom==='med' ? 0.3 : (dom==='study' ? 0.45 : (_soc ? 1.25 : 1.0))),
-topP: (CUR_SRC==='tr') ? 0.9 : (dom ? 0.95 : 0.98),
-topK: (CUR_SRC==='tr') ? 20 : (dom ? 40 : 64),
 maxOutputTokens: cap || (window.__capNext || (deep ? 4096 : 2048))
 };
 if(!noThink && deep && thinkMode!=='none') gc.thinkingConfig={thinkingBudget:0};
@@ -1291,6 +1301,7 @@ function setThinkMode(v){ thinkMode=v; try{ localStorage.setItem(THINK_KEY,v); }
 function thinkRejected(o){ return !!(o && o.status===400 && /think/i.test(String(o.body||''))); }
 var QKEY=(localStorage.getItem('ahmad_keymode')==='q');
 var userStop=false;
+var THINK_T0=0;
 var CUR_SRC='chat';      /* chat | voice | tr — مين اللي باعت الطلب ده */
 var REQ_SRC='';          /* بتتحدد من شاشة الترجمة قبل ask وبتتصفر جوه ask */
 var lastCallUrl='';
@@ -1512,7 +1523,10 @@ return step(0,cap0||0).then(function(r){ cleanup(); return r; }, function(e){ cl
 function ask(text, parts, thumbs, viaVoice){
 text=(text||'').trim();
 if(!text && !(parts && parts.length)) return;
-if(mode==='think') return;
+if(mode==='think'){
+if(THINK_T0 && (Date.now()-THINK_T0)<25000) return;      /* رد لسه جاي، استنى */
+try{ stopAll(); add('الرد اللي فات اتعلق، بجرب تاني دلوقتي.','tag'); }catch(e){}
+}
 var kp=keyProblem(key);
 if(kp){
 openSheet();
@@ -1552,26 +1566,6 @@ chat.scrollTop=chat.scrollHeight;
 }
 function done(out, mdl, refs){
 if(my!==token) return;
-var _pv=null;
-try{ if(!dom && CUR_SRC!=='tr' && chatMode!=='trans') _pv=memPrev(text); }catch(e){}
-if(_pv && !window.__varyRetry && simText(out, _pv.a)>=0.85){
-window.__varyRetry=true;
-HARD_VARY='\n\nالرد اللي لسه كاتبه ده نسخة من ردك القديم. ممنوع تكرره: نفس الحقائق بالظبط، بس افتتاحية وصياغة وترتيب مختلف تمامًا، ومتستخدمش أي جملة منه.';
-diag('تنويع: الرد طلع زي رد قديم، بطلب رد تاني', 'sim '+simText(out,_pv.a).toFixed(2));
-requestGemini(mdl, text, parts, dom, window.__capNext||1024).then(function(r){
-HARD_VARY=''; window.__varyRetry=false;
-if(my!==token) return;
-var o2='';
-try{ o2=r.o.candidates[0].content.parts.filter(function(p){ return p.text && !p.thought; }).map(function(p){ return p.text; }).join(''); }catch(e){}
-finishDone(o2.trim()?o2:out, mdl, refs);
-}, function(){ HARD_VARY=''; window.__varyRetry=false; finishDone(out, mdl, refs); });
-return;
-}
-finishDone(out, mdl, refs);
-}
-function finishDone(out, mdl, refs){
-if(my!==token) return;
-try{ if(!dom && CUR_SRC!=='tr' && chatMode!=='trans') memAdd(text, out); }catch(e){}
 var sp=span(); sp.textContent=''; renderRich(sp, out);
 showSources(bubble, out, refs);
 var H=curHist||hist;
