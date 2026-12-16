@@ -53,10 +53,29 @@ return ids;
 }).catch(function(){ return modelIds; });
 }
 function hasModel(id){ return !modelIds.length || modelIds.indexOf(id)>=0; }
+var QTA_KEY='ahmad_quota';
+function pacDate(){
+try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+catch(e){ return new Date(Date.now()-8*3600*1000).toISOString().slice(0,10); }
+}
+function qtaLoad(){
+try{
+var o=JSON.parse(localStorage.getItem(QTA_KEY)||'{}');
+if(!o || o.d!==pacDate() || !o.m) return {};
+return o.m;
+}catch(e){ return {}; }
+}
+function qtaMark(m){
+if(!m) return;
+try{ var o=qtaLoad(); o[m]=1; localStorage.setItem(QTA_KEY, JSON.stringify({d:pacDate(), m:o})); }catch(e){}
+}
+function qtaDone(m){ return !!qtaLoad()[m]; }
 function pickModel(want){
 var order=[want, model, STRONG_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', SAFE_MODEL, 'gemini-3.1-flash-lite'];
-for(var i=0;i<order.length;i++){ if(order[i] && hasModel(order[i])) return order[i]; }
-return want || model;
+var i, free=[];
+for(i=0;i<order.length;i++){ if(order[i] && hasModel(order[i]) && !qtaDone(order[i])) return order[i]; }
+for(i=0;i<order.length;i++){ if(order[i] && hasModel(order[i])) free.push(order[i]); }
+return free.length ? free[0] : (want || model);
 }
 var SYSTEM_MED='\n\nقواعد إلزامية للأسئلة الطبية:\n'+
 '١) لو فيه علامات خطر (ألم في الصدر، ضيق نفس، نزيف، فقدان وعي، تشنجات، حرارة عالية مع تصلب في الرقبة، ألم بطن حاد، حمل) ابدأ بيها وقول يروح طوارئ فوراً قبل أي حاجة تانية.\n'+
@@ -288,7 +307,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='96';          // لازم يطابق version.txt في الموقع
+var BUILD='97';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
  {b:95,t:'كل صوت بقى ليه زرار «اختار الصوت ده» واضح، والصوت المختار بيظهر «الصوت المختار ✓» والزرار مقفول. أول ما تختار صوت، الصوت بيتحول لـ ElevenLabs على طول، والصوت المختار بيتحدّث فوق القايمة فوراً.'},
@@ -1453,13 +1472,15 @@ var chain=[mdl];
 [model, STRONG_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', SAFE_MODEL, 'gemini-3.1-flash-lite'].forEach(function(m){
 if(m && chain.indexOf(m)<0 && hasModel(m)) chain.push(m);
 });
+var _fresh=chain.filter(function(m){ return !qtaDone(m); });
+if(_fresh.length) chain=_fresh;
 function step(i, cap){
 if(i>=chain.length) return {o:lastResp, mdl:chain[chain.length-1], fallback:true, err:lastErr};
 var m=chain[i];
 return call(m,cap).then(function(o){
 if(o && o.status===200) return {o:o, mdl:m, fallback:(i>0)};
 if(o) lastResp=o;
-if(isQuota(o)) return step(i+1, cap);      /* الكوتا خلصت على الموديل ده: ننزل للي بعده */
+if(isQuota(o)){ qtaMark(m); return step(i+1, cap); }   /* الكوتا خلصت على الموديل ده: ننزل للي بعده ونفتكره لبكرة */
 if(isBusy(o)){
 return wait(800).then(function(){ return call(m,cap); }).then(function(o2){
 if(o2 && o2.status===200) return {o:o2, mdl:m, fallback:(i>0)};
