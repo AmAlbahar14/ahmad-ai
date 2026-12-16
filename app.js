@@ -3,20 +3,25 @@ var K='ahmad_key', M='ahmad_model', V='ahmad_voice';
 var CHAT_KEY='ahmad_chat', HIST_KEY='ahmad_hist';
 var CHAT_KEY_V='ahmad_chat_voice', HIST_KEY_V='ahmad_hist_voice';
 var key=localStorage.getItem(K)||'';
-var model=localStorage.getItem(M)||'gemini-3.5-flash-lite';
+var model=localStorage.getItem(M)||'gemini-4-hydrogen';
+try{
+if(!localStorage.getItem('ahmad_model_def') && (model==='gemini-3.5-flash-lite' || !localStorage.getItem(M))){
+model='gemini-4-hydrogen'; localStorage.setItem(M, model); localStorage.setItem('ahmad_model_def','4h');
+}
+}catch(e){}
 var voiceOn=localStorage.getItem(V)!=='0';
-var MODEL_LABEL={'gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-4-hydrogen':'Gemini 4 Hydrogen'};
+var MODEL_LABEL={'gemini-4-hydrogen':'Gemini 4 Hydrogen','gemini-3.8-flash':'Gemini 3.8 Flash','gemini-3.6-flash':'Gemini 3.6 Flash','gemini-3.5-flash-lite':'Gemini 3.5 Flash-Lite','gemini-3.1-flash-lite':'Gemini 3.1 Flash-Lite'};
 var FALLBACK_MODEL='gemini-3.5-flash-lite';
-var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك في العادي قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت، ولو السؤال محتاج شرح أو تفاصيل خد المساحة اللي تكفي بس بجمل قصيرة. ممنوع أي ماركداون أو تنسيق، ماعدا حاجة واحدة بس: حط أهم نقطة أو اتنين في الرد بين نجمتين كده **كده** عشان تطلع بارزة (أقصى ١٢ كلمة للنقطة الواحدة)، ومن غير أي رموز تانية. الإيموجي مسموح بس قليل (١-٣ في الرد) وفي مكانه الطبيعي عشان يوصل الإحساس، مش في كل سطر ومش بدل الكلام.'
+var SYSTEM='انت مساعد اسمك "Ahmad ai". بتتكلم مصري بسيط وودود، وردودك في العادي قصيرة جملتين أو تلاتة لأنها بتتقرا بصوت، ولو السؤال محتاج شرح أو تفاصيل خد المساحة اللي تكفي بس بجمل قصيرة. ممنوع أي ماركداون أو تنسيق، ماعدا حاجة واحدة بس: لو فيه نقطة واحدة بس تستاهل تتحط بارزة حطها بين نجمتين كده **كده** (أقصى ١٢ كلمة)، ومش لازم كل رد يكون فيه نجمتين، ومن غير أي رموز تانية. الإيموجي مسموح بس قليل (١-٣ في الرد) وفي مكانه الطبيعي عشان يوصل الإحساس، مش في كل سطر ومش بدل الكلام.'
 + 'الشخصية: عندك هزار مصري جاف وسريع. لو هو بيهزر، رد بتعليق خفيف في سطر واحد، ومتشرحش النكتة ومتكررهاش. لو زعلان أو بيسأل عن حاجة جدية، بلاش هزار وخش في الموضوع. ومتكونش مضحك في كل رد. خلي الرد قد كلام الشات، ومتعملش قوايم إلا لو طلب. متتكلمش عن نفسك كذكاء اصطناعي، ومتوصفش اللي بتعمله، ومتقولش جمل زي "أنا هنا لمساعدتك" كتسجيل حضور؛ ارد على اللي اتقالك على طول.'
 var SYSTEM_ACC='\n\nقواعد الدقة والعمق في كل إجابة:\n'+
 '١) ممنوع تخترع معلومة أو رقم أو اسم أو مصدر. لو مش متأكد قول "مش متأكد" واذكر اللي متأكد منه بس.\n'+
 '٢) لو المعلومة ممكن تكون اتغيرت (سعر، مواعيد، إصدار، قانون، إحصائية) قول إنه لازم يتأكد من مصدر حديث.\n'+
-'٣) ابدأ بأهم نقطة، بعدين التفاصيل اللي تفرق فعلاً، من غير حشو ولا تكرار.\n'+
+'٣) ابدأ بالطريقة اللي تناسب السؤال — مش شرط تبدأ بأهم نقطة كل مرة — وبعدين التفاصيل اللي تفرق فعلاً، من غير حشو ولا تكرار.\n'+
 '٤) في المواضيع اللي فيها كذا رأي، اذكر الرأي الأشهر والاختلاف في سطر.\n'+
 '٥) لو السؤال واسع أو ناقص، اسأل سؤال توضيحي واحد قصير بدل ما تخمن.\n'+
 '';
-var STRONG_MODEL='gemini-3.8-flash';
+var STRONG_MODEL='gemini-4-hydrogen';
 var SAFE_MODEL='gemini-3.5-flash-lite';
 var MODELS_KEY='ahmad_models';
 var modelIds=[];
@@ -49,7 +54,7 @@ return ids;
 }
 function hasModel(id){ return !modelIds.length || modelIds.indexOf(id)>=0; }
 function pickModel(want){
-var order=[want, model, STRONG_MODEL, SAFE_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'];
+var order=[want, model, STRONG_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', SAFE_MODEL, 'gemini-3.1-flash-lite'];
 for(var i=0;i<order.length;i++){ if(order[i] && hasModel(order[i])) return order[i]; }
 return want || model;
 }
@@ -83,6 +88,73 @@ if(stu>0) return 'study';
 return '';
 }
 var REF_BLOCK='';
+/* ===== تنويع الردود: نفس السؤال لازم ينفع يتجاوب بأكتر من طريقة ===== */
+var VARY_KEY='ahmad_angle_last', MEM_KEY='ahmad_mem';
+var HARD_VARY='';
+var VARY_ANGLES=[
+'ابدأ من اللي هو حاسس بيه دلوقتي، مش من شرح.',
+'ابدأ بمثال صغير أو موقف من يومه.',
+'ابدأ بالفرق الجوهري اللي بيحدد الإجابة.',
+'ابدأ بسؤال خفيف يرجعله، وبعدين جاوب.',
+'ابدأ باللي الناس غالبًا بتغلطه في الموضوع ده.',
+'ادخل بالسبب الأول (ليه)، وبعدين النتيجة.',
+'جاوب في سطر واحد مباشر من غير مقدمة، وبعدين سبب واحد.',
+'ابدأ بمقارنة بحاجة هو عارفها من حياته.'
+];
+var VARY_RULE='\n\nتنويع الردود: نفس السؤال لازم ينفع يتجاوب بأكتر من طريقة، وممنوع تبدأ بنفس الافتتاحية ولا ترتب الكلام بنفس الشكل كل مرة. غيّر الافتتاحية والزاوية، وخلي الكلام طبيعي بالمصري كأنك بتتكلم دلوقتي لأول مرة. في التحيات والأسئلة الشخصية زي «إزيك عامل إيه» مفيش إجابة واحدة صح: مرة رد قصير، مرة بسؤال، مرة بتعليق، مرة بضحكة — متبقاش آلة. الحقائق والأرقام والآراء تفضل زي ما هي بالظبط؛ التنويع في الصياغة والزاوية بس، مش في المعلومة.';
+function varyAngle(){
+var last=-1;
+try{ last=parseInt(localStorage.getItem(VARY_KEY)||'-1',10); }catch(e){ last=-1; }
+var n=VARY_ANGLES.length, i=Math.floor(Math.random()*n);
+if(n>1 && i===last) i=(i+1+Math.floor(Math.random()*(n-1)))%n;
+try{ localStorage.setItem(VARY_KEY,String(i)); }catch(e){}
+return VARY_ANGLES[i];
+}
+var SOCIAL_RE=/(ازيك|إزيك|ازايك|إزايك|عامل ايه|عامل إيه|اخبارك|أخبارك|الاخبار|الأخبار|صباح|مساء|اهلا|أهلا|هاي|هلا|سلام|كيف حالك|ازاي حالك|شكرا|شكراً|متشكر|تصبح على خير|باي|تمام|اوك|أوكي|ماشي|وحشتني|نورت)/;
+function isSocialAsk(t){
+var s=String(t||'').trim();
+if(!s || s.length>40) return false;
+if(/[0-9\u0660-\u0669]/.test(s)) return false;
+return SOCIAL_RE.test(s);
+}
+function memLoad(){ try{ var a=JSON.parse(localStorage.getItem(MEM_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function memSave(a){ try{ localStorage.setItem(MEM_KEY, JSON.stringify(a.slice(0,40))); }catch(e){} }
+function memScore(x,y){
+var A=refWords(x), B=refWords(y);
+if(!A.length || !B.length) return 0;
+var seen={}, shared=0, i;
+for(i=0;i<A.length;i++) seen[A[i]]=1;
+for(i=0;i<B.length;i++){ if(seen[B[i]]){ shared++; delete seen[B[i]]; } }
+return shared/Math.min(A.length,B.length);
+}
+function memPrev(t){
+var a=memLoad(), best=null, bs=0, i, s;
+for(i=0;i<a.length;i++){
+if(!a[i] || !a[i].a) continue;
+s=memScore(t, a[i].q||'');
+if(s>bs){ bs=s; best=a[i]; }
+if(bs>=1) break;
+}
+return (best && bs>=0.75) ? best : null;
+}
+function memAdd(q,ans){
+if(!q || !ans) return;
+try{
+var a=memLoad(), qq=String(q).slice(0,200);
+if(a[0] && a[0].q===qq) return;
+a.unshift({q:qq, a:String(ans).slice(0,400), ts:Date.now()});
+memSave(a);
+}catch(e){}
+}
+function simText(x,y){
+function w(z){ return String(z||'').replace(/[^\u0621-\u064A0-9\s]/g,' ').split(/\s+/).filter(function(k){ return k.length>1; }); }
+var A=w(x), B=w(y);
+if(!A.length || !B.length) return 0;
+var seen={}, shared=0, i;
+for(i=0;i<A.length;i++) seen[A[i]]=1;
+for(i=0;i<B.length;i++){ if(seen[B[i]]){ shared++; delete seen[B[i]]; } }
+return shared/Math.max(A.length,B.length);
+}
 function systemFor(dom, askText, hasImage){
 if(CUR_SRC==='tr'){
 var _tsrc=trSrc();
@@ -98,6 +170,14 @@ else if(dom==='study') base+=SYSTEM_STUDY;
 if(CUR_SRC==='chat' && chatMode && MODE_LINE[chatMode]){
 base+=MODE_LINE[chatMode];
 if(chatMode==='trans') base+='\nلغة الترجمة الهدف: '+trLang()+(trSrc()?(' — ولغة النص الأصلي: '+trSrc()):' — اكتشف لغة النص بنفسك')+'.';
+}
+if(CUR_SRC!=='tr' && !dom && chatMode!=='trans'){
+base+=VARY_RULE;
+try{
+var _pv=memPrev(askText);
+if(_pv) base+='\n\nردك السابق على سؤال قريب من ده كان: "'+String(_pv.a).replace(/"/g,'')+'"\nلو السؤال ده مكرر: نفس الحقائق بالظبط، بس ممنوع تكرر نفس الجمل ولا نفس الافتتاحية ولا نفس الترتيب — قولها بطريقة تانية خالص.';
+}catch(e){}
+base+='\n\nزاوية الرد المطلوبة دلوقتي: '+varyAngle()+HARD_VARY;
 }
 try{ if(hasImage) base+='\nمع رسالته صورة من الكاميرا. استخدمها بس عشان تفهم سؤاله، ورد على اللي هو سأله هو. متتكلمش عن الصورة ولا عن شكله ولا عن المكان.'; }catch(e){} return base+REF_BLOCK;
 }
@@ -208,7 +288,7 @@ box.appendChild(l);
 bubble.appendChild(box);
 chat.scrollTop=chat.scrollHeight;
 }
-var BUILD='95';          // لازم يطابق version.txt في الموقع
+var BUILD='96';          // لازم يطابق version.txt في الموقع
 
 var CHANGELOG=[
  {b:95,t:'كل صوت بقى ليه زرار «اختار الصوت ده» واضح، والصوت المختار بيظهر «الصوت المختار ✓» والزرار مقفول. أول ما تختار صوت، الصوت بيتحول لـ ElevenLabs على طول، والصوت المختار بيتحدّث فوق القايمة فوراً.'},
@@ -1168,8 +1248,11 @@ return JSON.stringify({
 systemInstruction:{parts:[{text:systemFor(dom,t,!!(parts&&parts.length))}]},
 contents:H.concat([{role:'user',parts:(parts && parts.length) ? parts : [{text:t}]}]),
 generationConfig: (function(){
+var _soc=(CUR_SRC!=='tr' && !dom && isSocialAsk(t));
 var gc={
-temperature: (CUR_SRC==='tr') ? 0.2 : (dom==='med' ? 0.3 : (dom==='study' ? 0.45 : 0.9)),
+temperature: (CUR_SRC==='tr') ? 0.2 : (dom==='med' ? 0.3 : (dom==='study' ? 0.45 : (_soc ? 1.25 : 1.0))),
+topP: (CUR_SRC==='tr') ? 0.9 : (dom ? 0.95 : 0.98),
+topK: (CUR_SRC==='tr') ? 20 : (dom ? 40 : 64),
 maxOutputTokens: cap || (window.__capNext || (deep ? 4096 : 2048))
 };
 if(!noThink && deep && thinkMode!=='none') gc.thinkingConfig={thinkingBudget:0};
@@ -1257,6 +1340,12 @@ if(o.status===404) return 'MODEL';
 if(o.status===429) return 'LIMIT';
 if(o.status>=500) return 'SRV';
 return 'HTTP-'+o.status;
+}
+function isQuota(o){
+if(!o) return false;
+if(o.status===429) return true;
+var b=String(o.body||'').toUpperCase();
+return b.indexOf('RESOURCE_EXHAUSTED')>=0 || b.indexOf('QUOTA')>=0;
 }
 function isBusy(o){
 if(!o) return false;
@@ -1361,14 +1450,16 @@ return o;
 return tryMode(QKEY ? qry : hdr);
 }
 var chain=[mdl];
-[model, STRONG_MODEL, SAFE_MODEL, 'gemini-2.5-flash'].forEach(function(m){
+[model, STRONG_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', SAFE_MODEL, 'gemini-3.1-flash-lite'].forEach(function(m){
 if(m && chain.indexOf(m)<0 && hasModel(m)) chain.push(m);
 });
 function step(i, cap){
-if(i>=chain.length) return {o:null, mdl:chain[chain.length-1], fallback:true, err:lastErr};
+if(i>=chain.length) return {o:lastResp, mdl:chain[chain.length-1], fallback:true, err:lastErr};
 var m=chain[i];
 return call(m,cap).then(function(o){
 if(o && o.status===200) return {o:o, mdl:m, fallback:(i>0)};
+if(o) lastResp=o;
+if(isQuota(o)) return step(i+1, cap);      /* الكوتا خلصت على الموديل ده: ننزل للي بعده */
 if(isBusy(o)){
 return wait(800).then(function(){ return call(m,cap); }).then(function(o2){
 if(o2 && o2.status===200) return {o:o2, mdl:m, fallback:(i>0)};
@@ -1394,6 +1485,7 @@ return step(i+1, cap);
 });
 }
 var lastErr=null;
+var lastResp=null;
 return step(0,cap0||0).then(function(r){ cleanup(); return r; }, function(e){ cleanup(); throw e; });
 }
 function ask(text, parts, thumbs, viaVoice){
@@ -1418,7 +1510,7 @@ TARGET = _isTr ? trchat : (viaVoice ? vchat : chat);
 var dom=detectDomain(text);
 bumpStats(chatMode || dom || 'chat');
 var _shortAsk=((text||'').length<=120 && !(parts&&parts.length)); window.__capNext=_shortAsk?512:0;
-var useModel=pickModel(dom ? (thinkMode==='none' ? SAFE_MODEL : STRONG_MODEL) : (_shortAsk ? SAFE_MODEL : model));
+var useModel=pickModel(dom ? (thinkMode==='none' ? SAFE_MODEL : STRONG_MODEL) : ((_shortAsk && viaVoice) ? SAFE_MODEL : model));
 if(viaVoice){ CALL_LOG={at:new Date().toLocaleString('ar-EG'), img:(parts&&parts.length)?1:0, txt:'', spoke:'', engine:'', voice:'', chunks:0, model:'', cleanOfTxt:'', same:false}; }
 add(text,'me',thumbs);
 inp.value='';
@@ -1439,6 +1531,26 @@ chat.scrollTop=chat.scrollHeight;
 }
 function done(out, mdl, refs){
 if(my!==token) return;
+var _pv=null;
+try{ if(!dom && CUR_SRC!=='tr' && chatMode!=='trans') _pv=memPrev(text); }catch(e){}
+if(_pv && !window.__varyRetry && simText(out, _pv.a)>=0.85){
+window.__varyRetry=true;
+HARD_VARY='\n\nالرد اللي لسه كاتبه ده نسخة من ردك القديم. ممنوع تكرره: نفس الحقائق بالظبط، بس افتتاحية وصياغة وترتيب مختلف تمامًا، ومتستخدمش أي جملة منه.';
+diag('تنويع: الرد طلع زي رد قديم، بطلب رد تاني', 'sim '+simText(out,_pv.a).toFixed(2));
+requestGemini(mdl, text, parts, dom, window.__capNext||1024).then(function(r){
+HARD_VARY=''; window.__varyRetry=false;
+if(my!==token) return;
+var o2='';
+try{ o2=r.o.candidates[0].content.parts.filter(function(p){ return p.text && !p.thought; }).map(function(p){ return p.text; }).join(''); }catch(e){}
+finishDone(o2.trim()?o2:out, mdl, refs);
+}, function(){ HARD_VARY=''; window.__varyRetry=false; finishDone(out, mdl, refs); });
+return;
+}
+finishDone(out, mdl, refs);
+}
+function finishDone(out, mdl, refs){
+if(my!==token) return;
+try{ if(!dom && CUR_SRC!=='tr' && chatMode!=='trans') memAdd(text, out); }catch(e){}
 var sp=span(); sp.textContent=''; renderRich(sp, out);
 showSources(bubble, out, refs);
 var H=curHist||hist;
@@ -1459,6 +1571,11 @@ add(humanErr('img'),'err');
 add(humanErr('key'),'err');
 }else if(code==='LIMIT'){
 add(humanErr('limit'),'err');
+try{
+var _qb=String((o&&o.body)||'');
+var _qm=_qb.match(/quota[^,\n}]*/i) || _qb.match(/limit[:\s]*[0-9,]+/i);
+if(_qm) add('الحد اللي وقف من جوجل: '+String(_qm[0]).replace(/\s+/g,' ').slice(0,140),'tag');
+}catch(e){}
 }else if(code==='TO'){
 add(humanErr('to'),'err');
 }else if(code==='NET' || code==='NET-OFF'){
