@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Nephro Arab — نظام عيادة الكلى</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M32 12c7 8 13 15 13 22a13 13 0 0 1-26 0c0-7 6-14 13-22z' fill='white'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --teal:#0f766e; --teal-d:#115e59; --teal-l:#ccfbf1;
+  --bg:#f4f6f7; --card:#fff; --ink:#12211f; --muted:#65746f;
+  --line:#e3e8e6; --warn:#78350f; --warn-bg:#fef3c7; --danger:#b91c1c; --danger-bg:#fee2e2;
+  --ok:#15803d; --ok-bg:#dcfce7; --indigo:#3730a3; --indigo-bg:#e0e7ff;
+  --shadow:0 1px 2px rgba(16,40,36,.06),0 6px 18px rgba(16,40,36,.05); --r:16px;
+}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI","Noto Kufi Arabic",Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.5;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+.app{max-width:560px;margin:0 auto}
+header.top{
+  position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  color:#fff;padding:calc(22px + env(safe-area-inset-top)) 16px 18px;
+  border-radius:0 0 22px 22px;box-shadow:0 6px 20px rgba(15,118,110,.22);
+}
+header.top .row{display:flex;align-items:center;gap:10px}
+header.top h1{font-size:20px;margin:0;font-weight:700;line-height:1.9;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.top .sub{font-size:12.5px;opacity:.92;margin-top:4px}
+.iconbtn{background:rgba(255,255,255,.16);border:0;color:#fff;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.iconbtn:active{background:rgba(255,255,255,.3)}
+main{padding:14px 14px 8px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+h2.sec{font-size:15px;color:var(--muted);font-weight:600;margin:16px 4px 8px;display:flex;align-items:center;gap:8px}
+h2.sec .more{margin-inline-start:auto;font-size:12.5px;color:var(--teal);font-weight:600;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border-radius:14px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;color:var(--teal-d);line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.qbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 8px;font-size:14.5px;font-weight:600;color:var(--teal-d);cursor:pointer;box-shadow:var(--shadow);font-family:inherit}
+.qbtn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.qbtn:active{transform:scale(.99)}
+.qbtn svg{width:19px;height:19px;flex:0 0 auto}
+.item{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0;padding-bottom:2px}
+.item .av{width:40px;height:40px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);display:grid;place-items:center;font-weight:700;flex:0 0 auto;font-size:15px}
+.item .body{flex:1;min-width:0}
+.item .name{font-weight:600;font-size:15px}
+.item .meta{font-size:13px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .time{font-size:13px;color:var(--teal-d);font-weight:700;background:var(--teal-l);border-radius:8px;padding:3px 8px;flex:0 0 auto}
+.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;font-weight:600;margin-inline-start:6px;vertical-align:middle;white-space:nowrap}
+.chip.booked{background:var(--teal-l);color:var(--teal-d)}
+.chip.done{background:var(--ok-bg);color:var(--ok)}
+.chip.cancelled{background:var(--danger-bg);color:var(--danger)}
+.chip.dialysis{background:var(--indigo-bg);color:var(--indigo)}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:18px 8px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--warn-bg);color:var(--warn);border-radius:14px;padding:12px;margin-bottom:12px;font-size:13.5px}
+.banner .btn-sm{margin-inline-start:auto;flex:0 0 auto}
+.btn-sm{background:var(--warn);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.search{position:relative;margin-bottom:10px}
+.search svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted)}
+.search input{width:100%;padding:13px 44px 13px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:15px;font-family:inherit;padding-inline-start:44px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs .inner{display:flex;width:100%;max-width:560px;margin:0 auto}
+nav.tabs button{flex:1;background:0;border:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11.5px;font-family:inherit;cursor:pointer;border-radius:12px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--teal-d);font-weight:700}
+.fab{position:fixed;inset-inline-end:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:25;width:56px;height:56px;border-radius:50%;background:var(--teal);color:#fff;border:0;font-size:30px;line-height:1;box-shadow:0 8px 20px rgba(15,118,110,.35);cursor:pointer;display:grid;place-items:center}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;font-family:inherit;color:var(--ink)}
+.field textarea{min-height:66px;resize:vertical}
+.field .row2{display:flex;gap:8px}
+.field .row2>*{flex:1;min-width:0}
+.btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--teal);color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--teal-d);border:1px solid var(--line)}
+.btn.danger{background:var(--danger-bg);color:var(--danger)}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-row .btn{flex:1;font-size:14px;padding:12px;min-width:calc(50% - 4px)}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(10,25,22,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .grab{width:42px;height:5px;border-radius:99px;background:#cbd5d1;margin:2px auto 12px}
+.sheet h3{margin:0 0 12px;font-size:17px}
+.medrow{display:grid;grid-template-columns:1.5fr 1fr .9fr 34px;gap:6px;margin-bottom:8px;align-items:center}
+.medrow input{width:100%;padding:10px 8px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-family:inherit}
+.medrow .x{background:var(--danger-bg);color:var(--danger);border:0;border-radius:10px;height:38px;font-size:16px;cursor:pointer}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.pill.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pill.danger{color:var(--danger);border-color:#fee2e2}
+.ico{width:18px;height:18px;vertical-align:-3px;margin-inline-end:5px;flex:0 0 auto}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.65}
+.danger-zone{border:1px solid var(--danger-bg)}
+.visit{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.visit .vh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.visit .vh b{font-size:14px}
+.visit .vh span{font-size:12px;color:var(--muted);margin-inline-start:auto}
+.visit p{margin:4px 0;font-size:14px}
+.visit .lbl{color:var(--muted);font-size:12.5px}
+.lab{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.lab:last-child{border-bottom:0}
+.lab .k{color:var(--muted);font-size:12.5px}
+.lab .v b{font-size:15px}
+.lab .v small{color:var(--muted);font-size:11px}
+.up{color:var(--danger);font-weight:700}
+.down{color:var(--ok);font-weight:700}
+.spark{display:block}
+#rxPrint{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  .app,header.top,nav.tabs,.fab,.sheet{display:none !important}
+  #rxPrint{display:block !important}
+}
+.rx{background:#fff;border-radius:16px;padding:18px;max-width:560px;margin:0 auto}
+.rx .rxh{border-bottom:2px solid var(--teal);padding-bottom:10px;margin-bottom:14px}
+.rx .rxh b{font-size:19px;color:var(--teal-d);display:block}
+.rx .rxh span{font-size:13px;color:var(--muted)}
+.rx .pt{display:flex;justify-content:space-between;font-size:14px;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.rx h4{margin:12px 0 6px;font-size:15px;color:var(--teal-d)}
+.rx ol{margin:0;padding-inline-start:20px}
+.rx ol li{font-size:15px;margin-bottom:8px}
+.rx ol li small{display:block;color:var(--muted);font-size:12.5px}
+.rx .foot{margin-top:22px;border-top:1px dashed #cbd5d1;padding-top:10px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+.rx .sign{margin-top:24px;text-align:end;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="row">
+      <div style="flex:1;min-width:0">
+        <h1 id="hClinic">Nephro Arab</h1>
+        <div class="sub" id="hDate"></div>
+      </div>
+      <button class="iconbtn" onclick="go('settings')" aria-label="الإعدادات">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#0f766e"/><circle cx="15" cy="12" r="2" fill="#0f766e"/><circle cx="8" cy="18" r="2" fill="#0f766e"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<nav class="tabs">
+  <div class="inner">
+    <button data-tab="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.8 12 3.5l9 7.3V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
+    <button data-tab="patients" onclick="go('patients')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9.5" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.7-5.2 6-5.2s6 2 6 5.2"/><path d="M16.5 5.4a3 3 0 0 1 0 5.6M18 20c0-2.2-.6-3.9-1.8-4.9"/></svg>المرضى</button>
+    <button data-tab="appointments" onclick="go('appointments')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>المواعيد</button>
+    <button data-tab="dialysis" onclick="go('dialysis')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c4 4.6 6.5 7.9 6.5 10.8a6.5 6.5 0 0 1-13 0C5.5 11.4 8 8.1 12 3.5z"/></svg>الغسيل</button>
+  </div>
+</nav>
+
+<button class="fab" id="fab" onclick="fabAction()" aria-label="إضافة">+</button>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="panel" id="panel"></div></div>
+<div id="rxPrint"></div>
+<div id="toast" style="position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:#12211f;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:80;pointer-events:none;max-width:88%;text-align:center"></div>
+
+<script>
+/* ============ الحالة والتخزين ============ */
+var KEY = 'nephro_arab_v1';
+var S = loadState();
+
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function dstr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function today(){ return dstr(new Date()); }
+function ago(n){ var x=new Date(); x.setDate(x.getDate()-n); return dstr(x); }
+function ahead(n){ var x=new Date(); x.setDate(x.getDate()+n); return dstr(x); }
+function $(s,r){ return (r||document).querySelector(s); }
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function loadState(){
+  try{ var raw = localStorage.getItem(KEY); if(raw){ var o = JSON.parse(raw); if(o && o.patients) return o; } }catch(e){}
+  var s = { clinic:{ name:'Nephro Arab', doctor:'د. أحمد محمد', phone:'', address:'', desc:'عيادة كلى' },
+            patients:[], appointments:[], visits:[], labs:[], sessions:[], demo:true };
+  seed(s);
+  try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+  return s;
+}
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('مش قادر أحفظ على الجهاز'); } }
+
+function seed(s){
+  var t = today();
+  s.seedIds = ['p1','p2','p3','p4','p5'];
+  s.patients = [
+    { id:'p1', name:'منى عبد الرحمن', phone:'01001234567', age:34, gender:'أنثى', dialysis:false, notes:'CKD مرحلة 3 — حساسية بنسلين', created:t },
+    { id:'p2', name:'محمود السيد',    phone:'01122334455', age:52, gender:'ذكر',  dialysis:true,  notes:'غسيل دموي 3 مرات أسبوعياً', created:t },
+    { id:'p3', name:'ياسمين طارق',    phone:'01099887766', age:27, gender:'أنثى', dialysis:false, notes:'التهاب كلى متكرر', created:t },
+    { id:'p4', name:'الحاج عبد العظيم', phone:'01233445566', age:68, gender:'ذكر', dialysis:true,  notes:'غسيل دموي + سكر نوع 2', created:t },
+    { id:'p5', name:'سامي فؤاد',      phone:'01555667788', age:45, gender:'ذكر',  dialysis:false, notes:'زرع كلى 2023', created:t }
+  ];
+  s.appointments = [
+    { id:'a1', patientId:'p1', date:t, time:'10:30', reason:'متابعة كلى', status:'done' },
+    { id:'a2', patientId:'p2', date:t, time:'11:15', reason:'متابعة غسيل', status:'booked' },
+    { id:'a3', patientId:'p3', date:t, time:'12:00', reason:'كشف', status:'booked' },
+    { id:'a4', patientId:'p4', date:t, time:'12:45', reason:'متابعة غسيل', status:'booked' },
+    { id:'a5', patientId:'p5', date:ahead(7), time:'10:00', reason:'متابعة زرع كلى', status:'booked' }
+  ];
+  s.visits = [
+    { id:'v1', patientId:'p1', date:ago(3), complaint:'تعب وإرهاق وتورم بسيط في القدمين', diagnosis:'CKD مرحلة 3 — حالة مستقرة',
+      vitals:{bp:'140/85',pulse:'78',temp:'36.9',weight:'72'},
+      meds:[{name:'كونكور 5 مجم', dose:'قرص صباحاً', dur:'شهر'},{name:'فوليك أسيد 5 مجم', dose:'قرص يومياً', dur:'شهر'}],
+      notes:'تقليل الملح والمياه ومتابعة بعد شهر' },
+    { id:'v2', patientId:'p2', date:ago(7), complaint:'جلسة غسيل ومتابعة دورية', diagnosis:'فشل كلوي مزمن على الغسيل الدوري',
+      vitals:{bp:'150/90',pulse:'84',temp:'36.6',weight:'68.5'},
+      meds:[{name:'إريثروبويتين 4000 وحدة', dose:'وريد في الجلسة', dur:'أسبوعياً'}],
+      notes:'الالتزام بجلسات 3 مرات أسبوعياً' }
+  ];
+  s.labs = [
+    { id:'l1', patientId:'p1', date:ago(90), creatinine:'1.8', egfr:'42', urea:'45', k:'4.6', hb:'11.8' },
+    { id:'l2', patientId:'p1', date:ago(30), creatinine:'1.9', egfr:'39', urea:'48', k:'4.7', hb:'11.5' },
+    { id:'l3', patientId:'p1', date:ago(3),  creatinine:'2.1', egfr:'36', urea:'52', k:'4.9', hb:'11.2' },
+    { id:'l4', patientId:'p2', date:ago(20), creatinine:'7.8', egfr:'8',  urea:'120', k:'5.4', hb:'9.5' },
+    { id:'l5', patientId:'p4', date:ago(15), creatinine:'6.9', egfr:'9',  urea:'110', k:'5.8', hb:'10.1' },
+    { id:'l6', patientId:'p5', date:ago(12), creatinine:'1.3', egfr:'62', urea:'38', k:'4.2', hb:'13.1' }
+  ];
+  s.sessions = [
+    { id:'s1', patientId:'p2', date:t, time:'08:00', duration:'4', wb:'68.5', wa:'66.2', notes:'بدون مشاكل' },
+    { id:'s2', patientId:'p2', date:ago(2), time:'08:00', duration:'4', wb:'68.9', wa:'66.4', notes:'' },
+    { id:'s3', patientId:'p4', date:t, time:'11:00', duration:'3', wb:'74.0', wa:'71.8', notes:'' }
+  ];
+}
+
+/* ============ أدوات ============ */
+function toast(msg){
+  var el = $('#toast'); if(!el) return;
+  el.textContent = msg; el.style.opacity='1'; el.style.transform='translateX(-50%) translateY(0)';
+  clearTimeout(el._t); el._t = setTimeout(function(){ el.style.opacity='0'; el.style.transform='translateX(-50%) translateY(20px)'; }, 2300);
+}
+function go(h){ location.hash = h; }
+function arDate(d){
+  try{ return new Intl.DateTimeFormat('ar-EG',{weekday:'long', day:'numeric', month:'long'}).format(new Date(d+'T12:00:00')); }
+  catch(e){ return d; }
+}
+function fmtDate(d){
+  if(!d) return '';
+  var p = String(d).split('-');
+  if(p.length<3) return d;
+  var months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return Number(p[2]) + ' ' + (months[Number(p[1])-1]||'') + ' ' + p[0];
+}
+function shortDate(d){ return arDate(d).replace(/^ال/,''); }
+function pat(id){ return S.patients.filter(function(p){ return p.id===id; })[0]; }
+function visitsOf(id){ return S.visits.filter(function(v){ return v.patientId===id; }).sort(function(a,b){ return a.date<b.date?1:-1; }); }
+function labsOf(id){ return S.labs.filter(function(l){ return l.patientId===id; }).sort(function(a,b){ return a.date<b.date?1:-1; }); }
+function sessionsOf(id){ return S.sessions.filter(function(x){ return x.patientId===id; }).sort(function(a,b){ return (a.date+a.time)<(b.date+b.time)?1:-1; }); }
+function initials(n){ var p = String(n||'?').trim().split(' '); return (p[0]||'?').slice(0,1) + (p[1]?p[1].slice(0,1):''); }
+function num(v){ var n = parseFloat(String(v||'').replace(',','.')); return isNaN(n)?null:n; }
+
+
+var IC = {
+  cal:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  drop:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5c4 4.6 6.5 7.9 6.5 10.8a6.5 6.5 0 0 1-13 0C5.5 11.4 8 8.1 12 3.5z"/></svg>',
+  lab:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6.4L5.6 18a2 2 0 0 0 1.7 3h9.4a2 2 0 0 0 1.7-3L14 9.4V3"/><path d="M7.4 15h9.2"/></svg>',
+  print:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 16h10v5H7z"/></svg>',
+  note:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>'
+};
+
+function sparkline(vals, w, h){
+  var arr = vals.map(num).filter(function(x){ return x!==null; });
+  if(arr.length<2) return '<svg class="spark" width="'+w+'" height="'+h+'"></svg>';
+  var mn = Math.min.apply(null,arr), mx = Math.max.apply(null,arr), rng = (mx-mn)||1;
+  var step = w/(arr.length-1);
+  var pts = arr.map(function(v,i){ return (w-i*step).toFixed(1)+','+(h-3-((v-mn)/rng)*(h-6)).toFixed(1); }).join(' ');
+  return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">' +
+    '<polyline points="'+pts+'" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+/* ============ راوتر ============ */
+function render(){
+  var h = (location.hash||'#home').slice(1);
+  var parts = h.split('/'), page = parts[0]||'home', arg = parts[1]||'';
+  $('#hClinic').textContent = S.clinic.name || 'Nephro Arab';
+  $('#hDate').textContent = (S.clinic.desc? S.clinic.desc+' • ':'') + arDate(today());
+  document.querySelectorAll('nav.tabs button').forEach(function(b){
+    var tb = b.getAttribute('data-tab');
+    b.classList.toggle('on', tb===page || (page==='patient'&&tb==='patients') || (page==='rx'&&tb==='patients') || (page==='labs'&&tb==='patients'));
+  });
+  var fab = $('#fab');
+  fab.style.display = (page==='settings'||page==='rx'||page==='labs') ? 'none' : 'grid';
+
+  if(page==='patients') renderPatients();
+  else if(page==='patient') renderPatient(arg);
+  else if(page==='appointments') renderAppointments();
+  else if(page==='dialysis') renderDialysis();
+  else if(page==='labs') renderLabsPage(arg);
+  else if(page==='rx') renderRx(arg);
+  else if(page==='settings') renderSettings();
+  else renderHome();
+}
+window.addEventListener('hashchange', function(){ render(); window.scrollTo(0,0); });
+
+/* ============ الرئيسية ============ */
+function renderHome(){
+  var t = today();
+  var todays = S.appointments.filter(function(a){ return a.date===t; }).sort(function(a,b){ return a.time<b.time?-1:1; });
+  var todaysSess = S.sessions.filter(function(x){ return x.date===t; });
+  var recent = S.visits.slice().sort(function(a,b){ return a.date<b.date?1:-1; }).slice(0,3);
+  var html = '';
+  if(S.demo){
+    html += '<div class="banner"><span>دي بيانات تجريبية عشان تجرب بسرعة. امسحها وقت ما تحب.</span>' +
+            '<button class="btn-sm" onclick="clearDemo()">امسح التجريبي</button></div>';
+  }
+  html += '<div class="stats">' +
+    '<div class="stat"><b>'+S.patients.length+'</b><span>مريض</span></div>' +
+    '<div class="stat"><b>'+todays.filter(function(a){return a.status!=='cancelled';}).length+'</b><span>موعد النهاردة</span></div>' +
+    '<div class="stat"><b>'+todaysSess.length+'</b><span>جلسة غسيل</span></div>' +
+  '</div>';
+  html += '<div class="quick">' +
+    '<button class="qbtn primary" onclick="newPatient()">＋ مريض جديد</button>' +
+    '<button class="qbtn" onclick="newAppointment()">'+IC.cal+' موعد جديد</button>' +
+    '<button class="qbtn" onclick="pickDialysisPatient()">'+IC.drop+' جلسة غسيل</button>' +
+    '<button class="qbtn" onclick="pickLabPatient()">'+IC.lab+' تحليل جديد</button>' +
+  '</div>';
+  html += '<h2 class="sec">مواعيد النهاردة <span class="more" onclick="go(\'appointments\')">كل المواعيد</span></h2><div class="card">';
+  if(!todays.length){
+    html += '<div class="empty">مفيش مواعيد النهاردة.<br>اضغط «موعد جديد» وتضيف واحد.</div>';
+  } else {
+    todays.forEach(function(a){
+      var p = pat(a.patientId); if(!p) return;
+      var st = a.status==='done' ? '<span class="chip done">تم</span>' : (a.status==='cancelled' ? '<span class="chip cancelled">ملغي</span>' : '<span class="chip booked">محجوز</span>');
+      html += '<div class="item" onclick="go(\'patient/'+p.id+'\')">' +
+        '<div class="av">'+esc(initials(p.name))+'</div>' +
+        '<div class="body"><div class="name">'+esc(p.name)+st+'</div><div class="meta">'+esc(a.reason||'كشف')+'</div></div>' +
+        '<div class="time">'+esc(a.time)+'</div></div>';
+    });
+  }
+  html += '</div>';
+  html += '<h2 class="sec">آخر زيارات</h2><div class="card">';
+  if(!recent.length){
+    html += '<div class="empty">لسه مفيش زيارات مسجلة.</div>';
+  } else {
+    recent.forEach(function(v){
+      var p = pat(v.patientId) || {name:'—'};
+      html += '<div class="item" onclick="go(\'rx/'+v.id+'\')">' +
+        '<div class="av">'+esc(initials(p.name))+'</div>' +
+        '<div class="body"><div class="name">'+esc(p.name)+'</div>' +
+        '<div class="meta">'+esc(v.diagnosis||v.complaint||'زيارة')+'</div></div>' +
+        '<div class="time" style="background:#f1f5f4;color:#65746f">'+esc(shortDate(v.date))+'</div></div>';
+    });
+  }
+  html += '</div>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ المرضى ============ */
+function patientsFiltered(){
+  var q = (window._pq||'').trim().toLowerCase();
+  var list = S.patients.slice().sort(function(a,b){ return a.name.localeCompare(b.name,'ar'); });
+  if(q) list = list.filter(function(p){ return (p.name||'').toLowerCase().indexOf(q)>=0 || (p.phone||'').indexOf(q)>=0; });
+  return list;
+}
+function patientsListHtml(list){
+  if(!list.length) return '<div class="card"><div class="empty">مفيش نتايج.<br>اضغط «+» تحت وتضيف مريض.</div></div>';
+  var h = '<div class="card">';
+  list.forEach(function(p){
+    var vs = visitsOf(p.id);
+    var meta = [p.age? p.age+' سنة':'', p.phone||'', vs.length? vs.length+' زيارة' : 'مفيش زيارات'].filter(Boolean).join(' • ');
+    h += '<div class="item" onclick="go(\'patient/'+p.id+'\')">' +
+      '<div class="av">'+esc(initials(p.name))+'</div>' +
+      '<div class="body"><div class="name">'+esc(p.name)+(p.dialysis?'<span class="chip dialysis">غسيل</span>':'')+'</div>' +
+      '<div class="meta">'+esc(meta)+'</div></div></div>';
+  });
+  return h + '</div>';
+}
+function renderPatients(){
+  var html = '<div class="search">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+    '<input id="pq" placeholder="دور بالاسم أو رقم الموبايل" value="'+esc(window._pq||'')+'" oninput="window._pq=this.value;document.getElementById(\'plist\').innerHTML=patientsListHtml(patientsFiltered())"></div>' +
+    '<div id="plist">'+patientsListHtml(patientsFiltered())+'</div>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ صفحة المريض ============ */
+function renderPatient(id){
+  var p = pat(id);
+  if(!p){ $('#main').innerHTML = '<div class="card"><div class="empty">المريض مش موجود.</div></div>'; return; }
+  var vs = visitsOf(id), ls = labsOf(id), ss = sessionsOf(id);
+  var up = S.appointments.filter(function(a){ return a.patientId===id && a.status==='booked' && a.date>=today(); })
+           .sort(function(a,b){ return (a.date+a.time)<(b.date+b.time)?-1:1; });
+  var html = '<div class="card">' +
+    '<div style="display:flex;gap:12px;align-items:center">' +
+      '<div class="av" style="width:52px;height:52px;font-size:18px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);display:grid;place-items:center;font-weight:700">'+esc(initials(p.name))+'</div>' +
+      '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px">'+esc(p.name)+(p.dialysis?'<span class="chip dialysis">غسيل كلوي</span>':'')+'</div>' +
+      '<div class="hint">'+esc([p.age?p.age+' سنة':'', p.gender||'', p.phone||''].filter(Boolean).join(' • '))+'</div></div>' +
+    '</div>';
+  if(p.notes) html += '<div class="hint" style="margin-top:10px;background:#f8faf9;border-radius:10px;padding:8px">'+IC.note+esc(p.notes)+'</div>';
+  html += '<div class="btn-row">' +
+    '<button class="btn" onclick="newVisit(\''+p.id+'\')">＋ زيارة جديدة</button>' +
+    '<button class="btn secondary" onclick="newLab(\''+p.id+'\')">'+IC.lab+' تحليل</button>' +
+  '</div><div class="btn-row">' +
+    '<button class="btn secondary" onclick="newAppointment(\''+p.id+'\')">'+IC.cal+' موعد</button>' +
+    '<button class="btn secondary" onclick="newSession(\''+p.id+'\')">'+IC.drop+' جلسة غسيل</button>' +
+  '</div><div class="btn-row">' +
+    '<button class="btn secondary" onclick="editPatient(\''+p.id+'\')">تعديل البيانات</button>' +
+    '<button class="btn danger" onclick="deletePatient(\''+p.id+'\')">حذف المريض</button>' +
+  '</div></div>';
+
+  /* التحاليل */
+  html += '<h2 class="sec">آخر تحليل <span class="more" onclick="go(\'labs/'+p.id+'\')">كل التحاليل ('+ls.length+')</span></h2><div class="card">';
+  if(!ls.length){
+    html += '<div class="empty">مفيش تحاليل مسجلة. اضغط «تحليل» وتضيف أول قراءة.</div>';
+  } else {
+    var l = ls[0], prev = ls[1];
+    var cr = num(l.creatinine), pcr = prev? num(prev.creatinine):null;
+    var dir = (cr!==null && pcr!==null) ? (cr>pcr? '<span class="up">↑</span>' : (cr<pcr? '<span class="down">↓</span>' : '')) : '';
+    html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
+      '<div style="flex:1"><div style="font-size:13px;color:var(--muted)">'+esc(fmtDate(l.date))+'</div>' +
+      '<div style="font-size:26px;font-weight:700;color:var(--teal-d)">'+esc(l.creatinine||'—')+' '+dir+'</div>' +
+      '<div class="hint">كرياتينين mg/dL • eGFR '+esc(l.egfr||'—')+'</div></div>' +
+      '<div>'+sparkline(ls.slice().reverse().map(function(x){ return x.creatinine; }), 96, 46)+'</div></div>';
+    html += '<div class="lab"><div class="k">يوريا</div><div class="k">بوتاسيوم</div><div class="k">هيموجلوبين</div>' +
+      '<div class="v"><b>'+esc(l.urea||'—')+'</b></div><div class="v"><b>'+esc(l.k||'—')+'</b></div><div class="v"><b>'+esc(l.hb||'—')+'</b></div></div>';
+  }
+  html += '</div>';
+
+  if(up.length){
+    html += '<h2 class="sec">مواعيد جاية</h2><div class="card">';
+    up.forEach(function(a){
+      html += '<div class="item" onclick="window._ad=\''+a.date+'\';go(\'appointments\')"><div class="body"><div class="name">'+esc(shortDate(a.date))+'</div>' +
+        '<div class="meta">'+esc(a.reason||'كشف')+'</div></div><div class="time">'+esc(a.time)+'</div></div>';
+    });
+    html += '</div>';
+  }
+
+  html += '<h2 class="sec">الزيارات ('+vs.length+')</h2>';
+  if(!vs.length) html += '<div class="card"><div class="empty">مفيش زيارات لسه.</div></div>';
+  vs.forEach(function(v){
+    html += '<div class="visit">' +
+      '<div class="vh"><b>'+esc(fmtDate(v.date))+'</b><span>'+((v.meds||[]).length)+' دوا</span></div>' +
+      (v.diagnosis? '<p><span class="lbl">التشخيص:</span> '+esc(v.diagnosis)+'</p>':'') +
+      (v.complaint? '<p><span class="lbl">الشكوى:</span> '+esc(v.complaint)+'</p>':'') +
+      '<div class="btn-row"><button class="btn secondary" onclick="go(\'rx/'+v.id+'\')">الروشتة</button>' +
+      '<button class="btn secondary" onclick="printVisit(\''+v.id+'\')">طباعة</button>' +
+      '<button class="btn danger" onclick="deleteVisit(\''+v.id+'\')">حذف</button></div></div>';
+  });
+
+  if(ss.length){
+    html += '<h2 class="sec">جلسات الغسيل ('+ss.length+')</h2><div class="card">';
+    ss.slice(0,6).forEach(function(x){
+      var uf = (num(x.wb)!==null && num(x.wa)!==null) ? (num(x.wb)-num(x.wa)).toFixed(1)+' كجم' : '—';
+      html += '<div class="item" style="cursor:default"><div class="body"><div class="name">'+esc(fmtDate(x.date))+' — '+esc(x.time||'')+'</div>' +
+        '<div class="meta">'+esc((x.duration||'')+' ساعات')+' • سحب '+esc(uf)+'</div></div>' +
+        '<button class="pill danger" onclick="deleteSession(\''+x.id+'\')">حذف</button></div>';
+    });
+    html += '</div>';
+  }
+  $('#main').innerHTML = html;
+}
+
+/* ============ كل التحاليل ============ */
+function renderLabsPage(id){
+  var p = pat(id); if(!p){ $('#main').innerHTML='<div class="card"><div class="empty">المريض مش موجود.</div></div>'; return; }
+  var ls = labsOf(id);
+  var html = '<h2 class="sec">تحاليل '+esc(p.name)+' <span class="more" onclick="newLab(\''+id+'\')">＋ تحليل جديد</span></h2>';
+  if(!ls.length){ html += '<div class="card"><div class="empty">مفيش تحاليل.</div></div>'; }
+  ls.forEach(function(l){
+    html += '<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
+      '<b style="flex:1;font-size:14.5px">'+esc(fmtDate(l.date))+'</b>' +
+      '<button class="pill danger" onclick="deleteLab(\''+l.id+'\')">حذف</button></div>' +
+      '<div class="lab"><div class="k">كرياتينين</div><div class="k">eGFR</div><div class="k">يوريا</div>' +
+      '<div class="v"><b>'+esc(l.creatinine||'—')+'</b> <small>mg/dL</small></div><div class="v"><b>'+esc(l.egfr||'—')+'</b> <small>mL/min</small></div><div class="v"><b>'+esc(l.urea||'—')+'</b></div></div>' +
+      '<div class="lab"><div class="k">بوتاسيوم</div><div class="k">هيموجلوبين</div><div class="k"></div>' +
+      '<div class="v"><b>'+esc(l.k||'—')+'</b></div><div class="v"><b>'+esc(l.hb||'—')+'</b> <small>g/dL</small></div><div></div></div></div>';
+  });
+  html += '<button class="btn" onclick="newLab(\''+id+'\')">＋ تحليل جديد</button>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ المواعيد ============ */
+function curDate(){ return window._ad || today(); }
+function shiftDay(n){ var d=new Date(curDate()+'T12:00:00'); d.setDate(d.getDate()+n); window._ad=dstr(d); render(); }
+function renderAppointments(){
+  var d = curDate();
+  var list = S.appointments.filter(function(a){ return a.date===d; }).sort(function(a,b){ return a.time<b.time?-1:1; });
+  var html = '<div class="card" style="display:flex;gap:8px;align-items:center;padding:10px">' +
+    '<button class="iconbtn" style="background:#f1f5f4;color:#0f766e" onclick="shiftDay(-1)">›</button>' +
+    '<div style="flex:1;text-align:center"><div style="font-weight:700">'+esc(arDate(d))+'</div>' +
+    '<input type="date" value="'+d+'" onchange="window._ad=this.value;render()" style="border:0;background:transparent;font-family:inherit;font-size:13px;color:#65746f;text-align:center;width:100%"></div>' +
+    '<button class="iconbtn" style="background:#f1f5f4;color:#0f766e" onclick="shiftDay(1)">‹</button></div>';
+  html += '<div class="card">';
+  if(!list.length) html += '<div class="empty">مفيش مواعيد في اليوم ده.</div>';
+  list.forEach(function(a){
+    var p = pat(a.patientId) || {name:'—', id:''};
+    var st = a.status==='done' ? '<span class="chip done">تم</span>' : (a.status==='cancelled' ? '<span class="chip cancelled">ملغي</span>' : '<span class="chip booked">محجوز</span>');
+    html += '<div style="padding:10px 0;border-bottom:1px solid var(--line)">' +
+      '<div class="item" style="border:0;padding:0" onclick="go(\'patient/'+p.id+'\')">' +
+        '<div class="time">'+esc(a.time)+'</div>' +
+        '<div class="body"><div class="name">'+esc(p.name)+st+'</div><div class="meta">'+esc(a.reason||'كشف')+'</div></div></div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+        (a.status==='booked' ? '<button class="pill" onclick="startFromAppt(\''+a.id+'\')">بدء زيارة</button>' : '') +
+        (a.status==='booked' ? '<button class="pill" onclick="setApptStatus(\''+a.id+'\',\'done\')">تم الحضور</button>' : '') +
+        (a.status!=='cancelled' ? '<button class="pill" onclick="setApptStatus(\''+a.id+'\',\'cancelled\')">إلغاء</button>' : '<button class="pill" onclick="setApptStatus(\''+a.id+'\',\'booked\')">رجّعه محجوز</button>') +
+        '<button class="pill danger" onclick="deleteAppt(\''+a.id+'\')">حذف</button>' +
+      '</div></div>';
+  });
+  html += '</div>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ الغسيل ============ */
+function weekStart(){ var d=new Date(); var day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); return dstr(d); }
+function renderDialysis(){
+  var t = today(), ws = weekStart();
+  var dial = S.patients.filter(function(p){ return p.dialysis; });
+  var todays = S.sessions.filter(function(x){ return x.date===t; }).sort(function(a,b){ return a.time<b.time?-1:1; });
+  var html = '<h2 class="sec">جلسات النهاردة ('+todays.length+')</h2><div class="card">';
+  if(!todays.length) html += '<div class="empty">مفيش جلسات مسجلة النهاردة.</div>';
+  todays.forEach(function(x){
+    var p = pat(x.patientId) || {name:'—', id:''};
+    var uf = (num(x.wb)!==null && num(x.wa)!==null) ? (num(x.wb)-num(x.wa)).toFixed(1)+' كجم' : '—';
+    html += '<div class="item" onclick="go(\'patient/'+p.id+'\')"><div class="av">'+esc(initials(p.name))+'</div>' +
+      '<div class="body"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(x.time||'')+' • سحب '+esc(uf)+'</div></div>' +
+      '<div class="time">'+esc(x.duration||'—')+' س</div></div>';
+  });
+  html += '</div>';
+  html += '<h2 class="sec">مرضى الغسيل ('+dial.length+')</h2><div class="card">';
+  if(!dial.length) html += '<div class="empty">مفيش مرضى متسجلين على الغسيل.<br>من صفحة المريض فعّل «غسيل كلوي».</div>';
+  dial.forEach(function(p){
+    var ss = sessionsOf(p.id);
+    var wk = ss.filter(function(x){ return x.date>=ws; }).length;
+    var last = ss[0];
+    html += '<div style="padding:10px 0;border-bottom:1px solid var(--line)">' +
+      '<div class="item" style="border:0;padding:0" onclick="go(\'patient/'+p.id+'\')"><div class="av">'+esc(initials(p.name))+'</div>' +
+      '<div class="body"><div class="name">'+esc(p.name)+'</div>' +
+      '<div class="meta">'+(last? 'آخر جلسة '+esc(fmtDate(last.date)) : 'مفيش جلسات لسه')+'</div></div>' +
+      '<div class="time">'+wk+'/3</div></div>' +
+      '<div style="margin-top:8px"><button class="pill" onclick="newSession(\''+p.id+'\')">＋ سجّل جلسة</button></div></div>';
+  });
+  html += '</div>';
+  html += '<div class="hint" style="padding:0 4px">الغسيل الدموي عادةً 3 جلسات أسبوعياً. الرقم جنب كل مريض بيقولك سجّلت كام جلسة الأسبوع ده.</div>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ الإعدادات ============ */
+function renderSettings(){
+  var c = S.clinic;
+  var html = '<h2 class="sec">بيانات العيادة (بتظهر في الروشتة)</h2><div class="card">' +
+    '<div class="field"><label>اسم العيادة</label><input id="cName" value="'+esc(c.name)+'"></div>' +
+    '<div class="field"><label>وصف قصير</label><input id="cDesc" value="'+esc(c.desc||'')+'" placeholder="عيادة كلى"></div>' +
+    '<div class="field"><label>اسم الدكتور</label><input id="cDoc" value="'+esc(c.doctor)+'"></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input id="cPhone" inputmode="tel" value="'+esc(c.phone||'')+'"></div>' +
+    '<div class="field"><label>العنوان</label><input id="cAddr" value="'+esc(c.address||'')+'"></div>' +
+    '<button class="btn" onclick="saveClinic()">حفظ البيانات</button></div>';
+
+  html += '<h2 class="sec">نسخة احتياطية</h2><div class="card">' +
+    '<div class="hint">كل البيانات محفوظة على الموبايل ده بس، ومش بتتبعت لأي سيرفر. لو مسحت بيانات المتصفح أو غيّرت الموبايل، البيانات تروح — فاعمل نسخة كل فترة.</div>' +
+    '<div class="btn-row"><button class="btn secondary" onclick="exportBackup()">تنزيل نسخة (ملف)</button>' +
+    '<button class="btn secondary" onclick="document.getElementById(\'imp\').click()">استرجاع من ملف</button></div>' +
+    '<input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="importBackup(this)"></div>';
+
+  html += '<h2 class="sec">حذف</h2><div class="card danger-zone">' +
+    '<div class="hint">الحذف نهائي ومش بيرجع.</div>' +
+    '<div class="btn-row"><button class="btn danger" onclick="clearDemo()">امسح البيانات التجريبية</button></div>' +
+    '<div class="btn-row"><button class="btn danger" onclick="wipeAll()">امسح كل حاجة</button></div></div>';
+
+  html += '<div class="card"><div class="hint">Nephro Arab — النسخة الأولى.<br>' +
+    'البيانات محفوظة على الجهاز (localStorage) ومش بتتبعت لأي سيرفر.<br>' +
+    'الإجمالي: '+S.patients.length+' مريض • '+S.appointments.length+' موعد • '+S.visits.length+' زيارة • '+S.labs.length+' تحليل • '+S.sessions.length+' جلسة غسيل.<br>' +
+    'النسخة دي لجهاز واحد. لو العيادة هتشتغل على أكتر من جهاز أو أكتر من دكتور، محتاجة سيرفر ودخول للمستخدمين.</div></div>';
+  $('#main').innerHTML = html;
+}
+
+/* ============ الروشتة ============ */
+function rxHtml(v){
+  var p = pat(v.patientId) || {name:'—'};
+  var c = S.clinic;
+  var meds = v.meds || [];
+  var ls = labsOf(v.patientId);
+  var h = '<div class="rx">' +
+    '<div class="rxh"><b>'+esc(c.name||'Nephro Arab')+'</b>' +
+      '<span>'+esc([c.desc, c.doctor, c.phone, c.address].filter(Boolean).join(' — '))+'</span></div>' +
+    '<div class="pt"><div><b>المريض:</b> '+esc(p.name)+(p.age? ' — '+p.age+' سنة':'')+(p.gender? ' — '+p.gender:'')+'</div>' +
+      '<div><b>التاريخ:</b> '+esc(fmtDate(v.date))+'</div></div>';
+  if(v.vitals && (v.vitals.bp||v.vitals.pulse||v.vitals.temp||v.vitals.weight)){
+    h += '<div class="pt" style="font-size:13px;color:#65746f">' +
+      (v.vitals.bp? '<span>الضغط: '+esc(v.vitals.bp)+'</span>':'') +
+      (v.vitals.pulse? '<span>النبض: '+esc(v.vitals.pulse)+'</span>':'') +
+      (v.vitals.temp? '<span>الحرارة: '+esc(v.vitals.temp)+'</span>':'') +
+      (v.vitals.weight? '<span>الوزن: '+esc(v.vitals.weight)+' كجم</span>':'') + '</div>';
+  }
+  if(ls.length){
+    var l = ls[0];
+    h += '<div class="pt" style="font-size:13px;color:#65746f"><span>آخر تحليل ('+esc(fmtDate(l.date))+'): كرياتينين '+esc(l.creatinine||'—')+
+         ' • eGFR '+esc(l.egfr||'—')+(l.k? ' • بوتاسيوم '+esc(l.k):'')+'</span></div>';
+  }
+  if(v.complaint) h += '<p style="font-size:14px;margin:0 0 6px"><b>الشكوى:</b> '+esc(v.complaint)+'</p>';
+  if(v.diagnosis) h += '<p style="font-size:14px;margin:0 0 10px"><b>التشخيص:</b> '+esc(v.diagnosis)+'</p>';
+  h += '<h4>العلاج</h4>';
+  if(!meds.length) h += '<div class="hint">مفيش أدوية متسجلة.</div>';
+  else {
+    h += '<ol>';
+    meds.forEach(function(m){
+      h += '<li><b>'+esc(m.name)+'</b><small>'+esc([m.dose,m.dur,m.note].filter(Boolean).join(' — '))+'</small></li>';
+    });
+    h += '</ol>';
+  }
+  if(v.notes) h += '<p style="font-size:13px;color:#65746f;margin-top:10px">ملاحظات: '+esc(v.notes)+'</p>';
+  h += '<div class="sign">'+esc(c.doctor||'')+'</div>' +
+    '<div class="foot"><span>روشتة طبية — Nephro Arab</span><span>'+esc(c.phone||'')+'</span></div></div>';
+  return h;
+}
+function renderRx(id){
+  var v = S.visits.filter(function(x){ return x.id===id; })[0];
+  if(!v){ $('#main').innerHTML = '<div class="card"><div class="empty">الروشتة مش موجودة.</div></div>'; return; }
+  var p = pat(v.patientId) || {id:''};
+  $('#main').innerHTML = rxHtml(v) +
+    '<div style="margin:12px 0"><div class="btn-row">' +
+    '<button class="btn" onclick="printVisit(\''+v.id+'\')">'+IC.print+' طباعة / PDF</button>' +
+    '<button class="btn secondary" onclick="shareVisit(\''+v.id+'\')">مشاركة</button></div>' +
+    '<div class="btn-row"><button class="btn secondary" onclick="waVisit(\''+v.id+'\')">واتساب</button>' +
+    '<button class="btn secondary" onclick="go(\'patient/'+p.id+'\')">رجوع للمريض</button></div></div>';
+}
+function rxText(v){
+  var p = pat(v.patientId) || {name:'—'};
+  var c = S.clinic, lines = [];
+  lines.push(c.name || 'Nephro Arab');
+  if(c.doctor) lines.push(c.doctor);
+  lines.push('المريض: '+p.name+(p.age? ' ('+p.age+' سنة)':''));
+  lines.push('التاريخ: '+fmtDate(v.date));
+  if(v.diagnosis) lines.push('التشخيص: '+v.diagnosis);
+  var ls = labsOf(v.patientId);
+  if(ls.length) lines.push('آخر تحليل: كرياتينين '+ (ls[0].creatinine||'—') +' — eGFR '+ (ls[0].egfr||'—'));
+  lines.push('العلاج:');
+  (v.meds||[]).forEach(function(m,i){ lines.push((i+1)+'. '+m.name+' — '+[m.dose,m.dur,m.note].filter(Boolean).join(' — ')); });
+  if(v.notes) lines.push('ملاحظات: '+v.notes);
+  if(c.phone) lines.push(c.phone);
+  return lines.join('\n');
+}
+
+/* ============ شيتات ============ */
+function openSheet(html){
+  $('#panel').innerHTML = '<div class="grab"></div>' + html;
+  $('#sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){
+  $('#sheet').classList.remove('open');
+  document.body.style.overflow = '';
+  $('#panel').innerHTML = '';
+}
+function fabAction(){
+  var h = (location.hash||'#home').slice(1), page = h.split('/')[0], arg = h.split('/')[1];
+  if(page==='patients') return newPatient();
+  if(page==='appointments') return newAppointment();
+  if(page==='dialysis') return pickDialysisPatient();
+  if(page==='patient') return newVisit(arg);
+  openSheet('<h3>إضافة جديدة</h3>' +
+    '<button class="qbtn primary" style="width:100%;margin-bottom:10px" onclick="closeSheet();newPatient()">＋ مريض جديد</button>' +
+    '<button class="qbtn" style="width:100%;margin-bottom:10px" onclick="closeSheet();newAppointment()">'+IC.cal+' موعد جديد</button>' +
+    '<button class="qbtn" style="width:100%;margin-bottom:10px" onclick="closeSheet();pickPatientForVisit()">'+IC.note+' زيارة لمريض</button>' +
+    '<button class="qbtn" style="width:100%;margin-bottom:10px" onclick="closeSheet();pickDialysisPatient()">'+IC.drop+' جلسة غسيل</button>' +
+    '<button class="qbtn" style="width:100%" onclick="closeSheet();pickLabPatient()">'+IC.lab+' تحليل جديد</button>');
+}
+function patientPicker(title, cb){
+  if(!S.patients.length){ toast('ضيف مريض الأول'); return newPatient(); }
+  var h = '<h3>'+title+'</h3>';
+  S.patients.forEach(function(p){
+    h += '<div class="item" onclick="closeSheet();'+cb+'(\''+p.id+'\')"><div class="av">'+esc(initials(p.name))+'</div>' +
+      '<div class="body"><div class="name">'+esc(p.name)+(p.dialysis?'<span class="chip dialysis">غسيل</span>':'')+'</div>' +
+      '<div class="meta">'+esc(p.phone||'')+'</div></div></div>';
+  });
+  openSheet(h);
+}
+function pickPatientForVisit(){ patientPicker('اختار المريض','newVisit'); }
+function pickLabPatient(){ patientPicker('تحليل لمين؟','newLab'); }
+function pickDialysisPatient(){
+  var dial = S.patients.filter(function(p){ return p.dialysis; });
+  if(!dial.length) return patientPicker('جلسة غسيل لمين؟','newSession');
+  var h = '<h3>جلسة غسيل لمين؟</h3>';
+  dial.forEach(function(p){
+    h += '<div class="item" onclick="closeSheet();newSession(\''+p.id+'\')"><div class="av">'+esc(initials(p.name))+'</div>' +
+      '<div class="body"><div class="name">'+esc(p.name)+'</div><div class="meta">'+esc(p.phone||'')+'</div></div></div>';
+  });
+  openSheet(h);
+}
+
+/* ============ المرضى ============ */
+function patientForm(p){
+  p = p || {name:'',phone:'',age:'',gender:'أنثى',notes:'',dialysis:false};
+  return '<h3>'+(p.id?'تعديل بيانات المريض':'مريض جديد')+'</h3>' +
+    '<div class="field"><label>الاسم *</label><input id="pName" value="'+esc(p.name)+'" placeholder="اسم المريض"></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input id="pPhone" inputmode="tel" value="'+esc(p.phone||'')+'" placeholder="01xxxxxxxxx"></div>' +
+    '<div class="field"><div class="row2"><div><label>السن</label><input id="pAge" inputmode="numeric" value="'+esc(p.age||'')+'"></div>' +
+    '<div><label>النوع</label><select id="pGender"><option'+(p.gender==='أنثى'?' selected':'')+'>أنثى</option><option'+(p.gender==='ذكر'?' selected':'')+'>ذكر</option></select></div></div></div>' +
+    '<div class="field"><label>ملاحظات (التشخيص، حساسية، أمراض مزمنة)</label><textarea id="pNotes" placeholder="مثلاً: CKD مرحلة 4 — حساسية بنسلين">'+esc(p.notes||'')+'</textarea></div>' +
+    '<div class="field"><label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)">' +
+      '<input type="checkbox" id="pDial" '+(p.dialysis?'checked':'')+' style="width:20px;height:20px"> مريض غسيل كلوي</label></div>' +
+    '<button class="btn" onclick="savePatient(\''+(p.id||'')+'\')">حفظ</button>';
+}
+function newPatient(){ openSheet(patientForm(null)); }
+function editPatient(id){ openSheet(patientForm(pat(id))); }
+function savePatient(id){
+  var name = $('#pName').value.trim();
+  if(!name) return toast('اكتب اسم المريض');
+  var data = { name:name, phone:$('#pPhone').value.trim(), age:$('#pAge').value.trim(),
+               gender:$('#pGender').value, notes:$('#pNotes').value.trim(), dialysis:$('#pDial').checked };
+  if(id){ Object.assign(pat(id), data); toast('اتحفظ'); }
+  else { data.id = uid(); data.created = today(); S.patients.push(data); id = data.id; toast('المريض اتضاف'); }
+  persist(); closeSheet(); go('patient/'+id);
+}
+function deletePatient(id){
+  var p = pat(id); if(!p) return;
+  if(!confirm('حذف '+p.name+' وكل زياراته وتحاليله وجلساته؟')) return;
+  S.patients = S.patients.filter(function(x){ return x.id!==id; });
+  S.visits = S.visits.filter(function(v){ return v.patientId!==id; });
+  S.appointments = S.appointments.filter(function(a){ return a.patientId!==id; });
+  S.labs = S.labs.filter(function(l){ return l.patientId!==id; });
+  S.sessions = S.sessions.filter(function(x){ return x.patientId!==id; });
+  persist(); toast('اتحذف'); go('patients');
+}
+
+/* ============ المواعيد ============ */
+function apptForm(pid){
+  var opts = S.patients.map(function(p){ return '<option value="'+p.id+'"'+(p.id===pid?' selected':'')+'>'+esc(p.name)+'</option>'; }).join('');
+  return '<h3>موعد جديد</h3>' +
+    '<div class="field"><label>المريض</label><select id="aPat">'+(opts||'<option value="">مفيش مرضى</option>')+'</select></div>' +
+    '<div class="field"><div class="row2"><div><label>التاريخ</label><input type="date" id="aDate" value="'+curDate()+'"></div>' +
+    '<div><label>الساعة</label><input type="time" id="aTime" value="10:00"></div></div></div>' +
+    '<div class="field"><label>السبب</label><input id="aReason" placeholder="كشف / متابعة كلى / متابعة غسيل"></div>' +
+    '<button class="btn" onclick="saveAppointment()">حفظ الموعد</button>';
+}
+function newAppointment(pid){ openSheet(apptForm(pid||'')); }
+function saveAppointment(){
+  var pid = $('#aPat').value;
+  if(!pid) return toast('مفيش مرضى — ضيف مريض الأول');
+  var a = { id:uid(), patientId:pid, date:$('#aDate').value||today(), time:$('#aTime').value||'10:00',
+            reason:$('#aReason').value.trim()||'كشف', status:'booked' };
+  S.appointments.push(a); persist(); closeSheet(); window._ad = a.date; go('appointments'); toast('الموعد اتحفظ');
+}
+function setApptStatus(id, st){
+  var a = S.appointments.filter(function(x){ return x.id===id; })[0]; if(!a) return;
+  a.status = st; persist(); render(); toast(st==='done'?'تم الحضور':(st==='cancelled'?'اتلغى':'رجع محجوز'));
+}
+function deleteAppt(id){
+  if(!confirm('حذف الموعد؟')) return;
+  S.appointments = S.appointments.filter(function(x){ return x.id!==id; });
+  persist(); render(); toast('الموعد اتحذف');
+}
+function startFromAppt(id){
+  var a = S.appointments.filter(function(x){ return x.id===id; })[0]; if(!a) return;
+  newVisit(a.patientId, a.id);
+}
+
+/* ============ الزيارة ============ */
+function medRowHtml(m){
+  m = m || {name:'',dose:'',dur:''};
+  return '<div class="medrow"><input class="mName" placeholder="اسم الدوا" value="'+esc(m.name)+'">' +
+    '<input class="mDose" placeholder="الجرعة" value="'+esc(m.dose||'')+'">' +
+    '<input class="mDur" placeholder="المدة" value="'+esc(m.dur||'')+'">' +
+    '<button class="x" onclick="this.parentNode.remove()">×</button></div>';
+}
+function newVisit(pid, apptId){
+  var p = pat(pid); if(!p) return pickPatientForVisit();
+  window._apptId = apptId || '';
+  openSheet('<h3>زيارة جديدة — '+esc(p.name)+'</h3>' +
+    '<div class="field"><label>الشكوى</label><textarea id="vComplaint" placeholder="المريض بيشتكي من إيه؟"></textarea></div>' +
+    '<div class="field"><label>التشخيص</label><input id="vDiag" placeholder="التشخيص"></div>' +
+    '<div class="field"><label>العلامات الحيوية</label><div class="row2">' +
+      '<input id="vBp" placeholder="الضغط"><input id="vPulse" placeholder="النبض" inputmode="numeric">' +
+      '<input id="vTemp" placeholder="الحرارة" inputmode="decimal"><input id="vWeight" placeholder="الوزن" inputmode="decimal">' +
+    '</div></div>' +
+    '<div class="field"><label>الأدوية</label><div id="meds">'+medRowHtml()+'</div>' +
+      '<button class="pill" onclick="document.getElementById(\'meds\').insertAdjacentHTML(\'beforeend\',medRowHtml())">＋ دوا تاني</button></div>' +
+    '<div class="field"><label>ملاحظات</label><textarea id="vNotes" placeholder="تعليمات، متابعة بعد كام يوم..."></textarea></div>' +
+    '<div class="field"><label>متابعة بعد</label><select id="vFollow">' +
+      '<option value="">بدون موعد متابعة</option><option value="1">أسبوع</option><option value="2">أسبوعين</option>' +
+      '<option value="4" selected>شهر</option><option value="12">3 شهور</option><option value="24">6 شهور</option></select></div>' +
+    '<button class="btn" onclick="saveVisit(\''+pid+'\')">حفظ وعرض الروشتة</button>');
+}
+function saveVisit(pid){
+  var meds = [];
+  document.querySelectorAll('#meds .medrow').forEach(function(r){
+    var m = { name:r.querySelector('.mName').value.trim(), dose:r.querySelector('.mDose').value.trim(), dur:r.querySelector('.mDur').value.trim() };
+    if(m.name) meds.push(m);
+  });
+  var v = { id:uid(), patientId:pid, date:today(),
+            complaint:$('#vComplaint').value.trim(), diagnosis:$('#vDiag').value.trim(),
+            vitals:{ bp:$('#vBp').value.trim(), pulse:$('#vPulse').value.trim(), temp:$('#vTemp').value.trim(), weight:$('#vWeight').value.trim() },
+            meds:meds, notes:$('#vNotes').value.trim() };
+  if(!v.complaint && !v.diagnosis && !meds.length) return toast('اكتب الشكوى أو التشخيص');
+  S.visits.push(v);
+  if(window._apptId){
+    var a = S.appointments.filter(function(x){ return x.id===window._apptId; })[0];
+    if(a) a.status = 'done';
+    window._apptId = '';
+  } else {
+    var t = today();
+    S.appointments.forEach(function(a){ if(a.patientId===pid && a.date===t && a.status==='booked') a.status='done'; });
+  }
+  var wk = $('#vFollow').value;
+  if(wk){
+    var d = new Date(); d.setDate(d.getDate() + Number(wk)*7);
+    S.appointments.push({ id:uid(), patientId:pid, date:dstr(d), time:'10:00', reason:'متابعة', status:'booked' });
+  }
+  persist(); closeSheet(); go('rx/'+v.id); toast('الزيارة اتسجلت');
+}
+function deleteVisit(id){
+  if(!confirm('حذف الزيارة؟')) return;
+  S.visits = S.visits.filter(function(x){ return x.id!==id; });
+  persist(); toast('الزيارة اتحذفت'); go('patients');
+}
+
+/* ============ التحاليل ============ */
+function labForm(pid){
+  var p = pat(pid) || {name:''};
+  return '<h3>تحليل جديد — '+esc(p.name)+'</h3>' +
+    '<div class="field"><label>التاريخ</label><input type="date" id="lDate" value="'+today()+'"></div>' +
+    '<div class="field"><div class="row2"><div><label>كرياتينين (mg/dL)</label><input id="lCr" inputmode="decimal" placeholder="1.8"></div>' +
+    '<div><label>eGFR (mL/min)</label><input id="lEgfr" inputmode="decimal" placeholder="42"></div></div></div>' +
+    '<div class="field"><div class="row2"><div><label>يوريا</label><input id="lUrea" inputmode="decimal"></div>' +
+    '<div><label>بوتاسيوم</label><input id="lK" inputmode="decimal"></div></div></div>' +
+    '<div class="field"><label>هيموجلوبين (g/dL)</label><input id="lHb" inputmode="decimal"></div>' +
+    '<button class="btn" onclick="saveLab(\''+pid+'\')">حفظ التحليل</button>';
+}
+function newLab(pid){ openSheet(labForm(pid)); }
+function saveLab(pid){
+  var l = { id:uid(), patientId:pid, date:$('#lDate').value||today(),
+            creatinine:$('#lCr').value.trim(), egfr:$('#lEgfr').value.trim(),
+            urea:$('#lUrea').value.trim(), k:$('#lK').value.trim(), hb:$('#lHb').value.trim() };
+  if(!l.creatinine && !l.egfr && !l.urea && !l.k && !l.hb) return toast('اكتب قراءة واحدة على الأقل');
+  S.labs.push(l); persist(); closeSheet(); toast('التحليل اتسجل');
+  if((location.hash||'').indexOf('labs/')>=0) render(); else go('patient/'+pid);
+}
+function deleteLab(id){
+  if(!confirm('حذف التحليل؟')) return;
+  S.labs = S.labs.filter(function(x){ return x.id!==id; });
+  persist(); render(); toast('التحليل اتحذف');
+}
+
+/* ============ جلسات الغسيل ============ */
+function sessionForm(pid){
+  var p = pat(pid) || {name:''};
+  return '<h3>جلسة غسيل — '+esc(p.name)+'</h3>' +
+    '<div class="field"><div class="row2"><div><label>التاريخ</label><input type="date" id="sDate" value="'+today()+'"></div>' +
+    '<div><label>الساعة</label><input type="time" id="sTime" value="08:00"></div></div></div>' +
+    '<div class="field"><label>المدة (ساعات)</label><select id="sDur"><option>3</option><option selected>4</option><option>5</option></select></div>' +
+    '<div class="field"><div class="row2"><div><label>الوزن قبل (كجم)</label><input id="sWb" inputmode="decimal" placeholder="68.5"></div>' +
+    '<div><label>الوزن بعد (كجم)</label><input id="sWa" inputmode="decimal" placeholder="66.2"></div></div></div>' +
+    '<div class="field"><label>ملاحظات</label><textarea id="sNotes" placeholder="ضغط، مضاعفات، أدوية في الجلسة"></textarea></div>' +
+    '<button class="btn" onclick="saveSession(\''+pid+'\')">حفظ الجلسة</button>';
+}
+function newSession(pid){ openSheet(sessionForm(pid)); }
+function saveSession(pid){
+  var x = { id:uid(), patientId:pid, date:$('#sDate').value||today(), time:$('#sTime').value||'08:00',
+            duration:$('#sDur').value, wb:$('#sWb').value.trim(), wa:$('#sWa').value.trim(), notes:$('#sNotes').value.trim() };
+  S.sessions.push(x);
+  var p = pat(pid); if(p) p.dialysis = true;
+  persist(); closeSheet(); toast('الجلسة اتسجلت'); go('dialysis');
+}
+function deleteSession(id){
+  if(!confirm('حذف الجلسة؟')) return;
+  S.sessions = S.sessions.filter(function(x){ return x.id!==id; });
+  persist(); render(); toast('الجلسة اتحذفت');
+}
+
+/* ============ طباعة ومشاركة ============ */
+function printVisit(id){
+  var v = S.visits.filter(function(x){ return x.id===id; })[0]; if(!v) return;
+  $('#rxPrint').innerHTML = rxHtml(v);
+  setTimeout(function(){ window.print(); }, 120);
+}
+function shareVisit(id){
+  var v = S.visits.filter(function(x){ return x.id===id; })[0]; if(!v) return;
+  var text = rxText(v);
+  if(navigator.share){ navigator.share({ title:'روشتة — Nephro Arab', text:text }).catch(function(){}); }
+  else copyText(text);
+}
+function waVisit(id){
+  var v = S.visits.filter(function(x){ return x.id===id; })[0]; if(!v) return;
+  var p = pat(v.patientId) || {};
+  var phone = String(p.phone||'').replace(/\D/g,'');
+  if(phone.charAt(0)==='0') phone = '20' + phone.slice(1);
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(rxText(v)), '_blank');
+}
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ toast('اتنسخ — الصقه في أي مكان'); }, function(){ fallbackCopy(t); });
+  } else fallbackCopy(t);
+}
+function fallbackCopy(t){
+  var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand('copy'); toast('اتنسخ'); }catch(e){ toast('مش قادر أنسخ'); }
+  document.body.removeChild(ta);
+}
+
+/* ============ إعدادات وبيانات ============ */
+function saveClinic(){
+  S.clinic = { name:$('#cName').value.trim()||'Nephro Arab', desc:$('#cDesc').value.trim(),
+               doctor:$('#cDoc').value.trim(), phone:$('#cPhone').value.trim(), address:$('#cAddr').value.trim() };
+  persist(); $('#hClinic').textContent = S.clinic.name;
+  $('#hDate').textContent = (S.clinic.desc? S.clinic.desc+' • ':'') + arDate(today());
+  toast('بيانات العيادة اتحفظت');
+}
+function exportBackup(){
+  var blob = new Blob([JSON.stringify(S,null,2)], { type:'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'nephro-arab-' + today() + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('الملف اتنزل');
+}
+function importBackup(inp){
+  var f = inp.files && inp.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var o = JSON.parse(r.result);
+      if(!o || !o.patients) throw new Error('bad');
+      if(!confirm('استرجاع النسخة دي هيستبدل البيانات الحالية. تمام؟')) return;
+      S = o;
+      if(!S.clinic) S.clinic = {name:'Nephro Arab',desc:'',doctor:'',phone:'',address:''};
+      ['appointments','visits','labs','sessions'].forEach(function(k){ if(!S[k]) S[k]=[]; });
+      persist(); render(); toast('اتسترجع');
+    }catch(e){ toast('الملف مش صالح'); }
+  };
+  r.readAsText(f);
+}
+function clearDemo(){
+  var ids = S.seedIds || ['p1','p2','p3','p4','p5'];
+  S.patients = S.patients.filter(function(p){ return ids.indexOf(p.id)<0; });
+  S.visits = S.visits.filter(function(v){ return ids.indexOf(v.patientId)<0; });
+  S.appointments = S.appointments.filter(function(a){ return ids.indexOf(a.patientId)<0; });
+  S.labs = S.labs.filter(function(l){ return ids.indexOf(l.patientId)<0; });
+  S.sessions = S.sessions.filter(function(x){ return ids.indexOf(x.patientId)<0; });
+  S.demo = false; persist(); render(); toast('البيانات التجريبية اتمسحت');
+}
+function wipeAll(){
+  if(!confirm('هتمسح كل المرضى والمواعيد والزيارات والتحاليل والجلسات نهائي. متأكد؟')) return;
+  S.patients=[]; S.appointments=[]; S.visits=[]; S.labs=[]; S.sessions=[]; S.demo=false;
+  persist(); render(); toast('كل حاجة اتمسحت');
+}
+
+/* ============ بداية ============ */
+render();
+</script>
+</body>
+</html>
