@@ -94,6 +94,8 @@ nav.tabs button.on{color:var(--teal-d);font-weight:700}
 .pill.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .pill.danger{color:var(--danger);border-color:#fee2e2}
 .ico{width:18px;height:18px;vertical-align:-3px;margin-inline-end:5px;flex:0 0 auto}
+.dtag{display:inline-block;margin-top:6px;font-size:10.5px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;letter-spacing:.2px}
+.rxnote{display:inline-block;margin:-4px 0 12px;font-size:11px;color:#6b7280;background:#f9fafb;border:1px dashed #d1d5db;border-radius:8px;padding:4px 9px}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.65}
 .danger-zone{border:1px solid var(--danger-bg)}
 .visit{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
@@ -136,6 +138,7 @@ nav.tabs button.on{color:var(--teal-d);font-weight:700}
       <div style="flex:1;min-width:0">
         <h1 id="hClinic">Nephro Arab</h1>
         <div class="sub" id="hDate"></div>
+        <div class="dtag">نسخة تجريبية</div>
       </div>
       <button class="iconbtn" onclick="go('settings')" aria-label="الإعدادات">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#0f766e"/><circle cx="15" cy="12" r="2" fill="#0f766e"/><circle cx="8" cy="18" r="2" fill="#0f766e"/></svg>
@@ -574,6 +577,7 @@ function rxHtml(v){
   var h = '<div class="rx">' +
     '<div class="rxh"><b>'+esc(c.name||'Nephro Arab')+'</b>' +
       '<span>'+esc([c.desc, c.doctor, c.phone, c.address].filter(Boolean).join(' — '))+'</span></div>' +
+    '<div class="rxnote">نسخة تجريبية — بيانات تجريبية مش سجل مريض حقيقي</div>' +
     '<div class="pt"><div><b>المريض:</b> '+esc(p.name)+(p.age? ' — '+p.age+' سنة':'')+(p.gender? ' — '+p.gender:'')+'</div>' +
       '<div><b>التاريخ:</b> '+esc(fmtDate(v.date))+'</div></div>';
   if(v.vitals && (v.vitals.bp||v.vitals.pulse||v.vitals.temp||v.vitals.weight)){
@@ -601,13 +605,14 @@ function rxHtml(v){
   }
   if(v.notes) h += '<p style="font-size:13px;color:#65746f;margin-top:10px">ملاحظات: '+esc(v.notes)+'</p>';
   h += '<div class="sign">'+esc(c.doctor||'')+'</div>' +
-    '<div class="foot"><span>روشتة طبية — Nephro Arab</span><span>'+esc(c.phone||'')+'</span></div></div>';
+    '<div class="foot"><span>نسخة تجريبية — '+esc(c.name||'Nephro Arab')+'</span><span>'+esc(c.phone||'')+'</span></div></div>';
   return h;
 }
 function renderRx(id){
   var v = S.visits.filter(function(x){ return x.id===id; })[0];
   if(!v){ $('#main').innerHTML = '<div class="card"><div class="empty">الروشتة مش موجودة.</div></div>'; return; }
   var p = pat(v.patientId) || {id:''};
+  $('#rxPrint').innerHTML = rxHtml(v);
   $('#main').innerHTML = rxHtml(v) +
     '<div style="margin:12px 0"><div class="btn-row">' +
     '<button class="btn" onclick="printVisit(\''+v.id+'\')">'+IC.print+' طباعة / PDF</button>' +
@@ -618,7 +623,7 @@ function renderRx(id){
 function rxText(v){
   var p = pat(v.patientId) || {name:'—'};
   var c = S.clinic, lines = [];
-  lines.push(c.name || 'Nephro Arab');
+  lines.push((c.name || 'Nephro Arab') + ' — نسخة تجريبية');
   if(c.doctor) lines.push(c.doctor);
   lines.push('المريض: '+p.name+(p.age? ' ('+p.age+' سنة)':''));
   lines.push('التاريخ: '+fmtDate(v.date));
@@ -629,6 +634,7 @@ function rxText(v){
   (v.meds||[]).forEach(function(m,i){ lines.push((i+1)+'. '+m.name+' — '+[m.dose,m.dur,m.note].filter(Boolean).join(' — ')); });
   if(v.notes) lines.push('ملاحظات: '+v.notes);
   if(c.phone) lines.push(c.phone);
+  lines.push('نسخة تجريبية — بيانات تجريبية مش روشتة حقيقية');
   return lines.join('\n');
 }
 
@@ -897,9 +903,13 @@ function saveClinic(){
   toast('بيانات العيادة اتحفظت');
 }
 function exportBackup(){
-  var blob = new Blob([JSON.stringify(S,null,2)], { type:'application/json' });
+  var out = JSON.parse(JSON.stringify(S));
+  out.app = 'Nephro Arab';
+  out.build = 'نسخة تجريبية (demo)';
+  out.exportedAt = new Date().toISOString();
+  var blob = new Blob([JSON.stringify(out,null,2)], { type:'application/json' });
   var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'nephro-arab-' + today() + '.json';
+  a.href = URL.createObjectURL(blob); a.download = 'nephro-arab-demo-' + today() + '.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   toast('الملف اتنزل');
 }
